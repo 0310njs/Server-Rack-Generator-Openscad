@@ -9,6 +9,7 @@ rack_height = 1.0; // [0.5:0.5:5.5]
 front_plate_thickness = 3.0;
 // Guide rails show the suggested boundrys of the mounts of the rack.(guide rails will not show up in final rendering).
 guide_rails_on = true;
+preview = false;
 //============================================================================================
 /* [Component1] */
 component1 = 1; // [1: Insert Mount, 2: Shelf Mount, 3: Drawer Mount, 4: Hard Drive Mount, 5: disable]
@@ -639,12 +640,12 @@ module make_rack(){
       keystone_jack_group(keystones1,keystones1_side_offset,keystones1_up_offset,keystones1_num,keystones1_I_rotate,keystones1_spaceing, keystones1_vertical);
       keystone_jack_group(keystones2,keystones2_side_offset,keystones2_up_offset,keystones2_num,keystones2_I_rotate,keystones2_spaceing, keystones2_vertical);
       }
-  if($preview && guide_rails_on){
+  if(($preview || preview) && guide_rails_on){
       guide_rails();
   }
 }
 // Call the module
-if ($preview) {
+if ($preview || preview) {
   rotate([-90,0,0])
     translate([0, -height/2, -component1_depth/2]){
       difference(){
