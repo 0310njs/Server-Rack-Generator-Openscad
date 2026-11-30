@@ -1,3 +1,7 @@
+include <BOSL2/std.scad>
+include <BOSL2/walls.scad>
+
+/* [Panel settings] */
 // Rack Width 10 inch or 6 inch
 rack_width = 254.0; // [ 254.0:10 inch, 152.4:6 inch]
 // Height (measured in U)
@@ -6,6 +10,9 @@ rack_height = 1.0; // [0.5:0.5:5]
 front_thickness = 3.0;
 // Radius for rounded corners on the front plate
 corner_radius = 4.0;
+preview = false;
+//============================================================================================
+
 half_height_holes = true; // [true:Show partial holes at edges, false:Hide partial holes]
 //Adds additional strength
 ribs = true; // [true:Show structural ribs, false:Hide structural ribs]
@@ -14,8 +21,13 @@ keystones = 0; // [0:1:10]
 
 /* [Hidden] */
 height = 44.45 * rack_height;
-
 tolerance = 0.42;
+// Keystone jack dementions
+keystone_width = 19.9;
+keystone_height = 27.5;
+keystone_depth = 9.7;
+// epsilon for coplanar face fixes, fixes bug where some faces leave a thin sliver of material
+e=0.01; 
 
 // Structural rib parameters
 rib_thickness = 2.0;
@@ -23,87 +35,47 @@ rib_depth = 3.0;
 rib_spacing = 15.0; // Distance between ribs
 chamfer_size = 0.5; // Size of chamfer on rib edges
 
-module keystone() {
-    e=0.01;
-    wall=2.5;
-    front_hole_width=14.9;
-    front_hole_height=16.3;
-    front_hole_z_offset=4.28;
-    front_hole_lip=0;
+// Builds one keystonejack mounting hole.
+module build_keystone(){
+    // This module makes one cuboid then cuts it with three more and one cut for the triangle.
+    
+    hole_width=14.9;
+    
+    cut_1_height=3;
+    cut_1_depth=19.3;
+    cut_1_z_offset=-3.36;
+    cut_1_y_offset=-.18;
+    
+    cut_2_height=5.35;
+    cut_2_depth=24.4;
+    cut_2_z_offset=.8;
+    cut_2_y_offset=-.35;
+    
+    cut_3_height=2.35;
+    cut_3_depth=19.8;
+    cut_3_z_offset=4.5;
+    cut_3_y_offset=-.65;
 
-    jack_width=front_hole_width+wall;
-    jack_height=25;
-    jack_depth=9.7;
-    front_large_catch_depth=3;
-    front_chamfer_angle=50;
-
-    back_hole_height=24.4;
-    back_hole_z_offset=1.9;
-
-    back_small_catch_length=2;
-    back_small_catch_depth=1.4;
-
-    back_large_catch_length=2.6;
-    back_large_catch_depth=1.3;
-
-    back_chamfer=1.2;
-
-    translate([0, 0, jack_height + wall])
-    mirror([0, 0, 1]) {
-        union(){
-            difference(){
-                cube([jack_width+wall,jack_depth,jack_height+wall]);
-                translate([(jack_width+wall-front_hole_width)/2,0,front_hole_z_offset])
-                    cube([front_hole_width,jack_depth+wall,front_hole_height]);
-                translate([(jack_width+wall-front_hole_width)/2,front_large_catch_depth,back_hole_z_offset])
-                    cube([front_hole_width,jack_depth+wall-front_large_catch_depth,back_hole_height]);
-                translate([wall + front_hole_width, 0, 0])
-                    rotate([0, -90, 0])
-                        linear_extrude(front_hole_width)
-                            polygon([
-                                [front_hole_z_offset + front_hole_height - e, front_hole_lip - e],
-                                [front_hole_z_offset + front_hole_height + (front_large_catch_depth - front_hole_lip) * tan(front_chamfer_angle), front_large_catch_depth],
-                                [front_hole_z_offset + front_hole_height - e, front_large_catch_depth]
-                            ]);
-                translate([jack_width+wall+e, 0, -e])
-                    rotate([0, -90, 0])
-                        linear_extrude(jack_width+wall+2*e)
-                            polygon([[-e, jack_depth+e], [back_chamfer, jack_depth+e], [-e, jack_depth-back_chamfer]]);
-                translate([jack_width+wall+e, 0, -e])
-                    rotate([0, -90, 0])
-                        linear_extrude(jack_width+wall+2*e)
-                            polygon([[jack_height+wall+2*e, jack_depth+e], [jack_height+wall+2*e-back_chamfer, jack_depth+e], [jack_height+wall+2*e, jack_depth-back_chamfer]]);
-                translate([0, 0, -e])
-                    linear_extrude(jack_height+wall+2*e)
-                        polygon([[-e, jack_depth+e], [back_chamfer, jack_depth+e], [-e, jack_depth-back_chamfer]]);
-                translate([0, 0, -e])
-                    linear_extrude(jack_height+wall+2*e)
-                        polygon([[jack_width+wall+e, jack_depth+e], [jack_width+wall+e-back_chamfer, jack_depth+e], [jack_width+wall+e, jack_depth-back_chamfer]]);
-                translate([(jack_width+wall)/2, 0.4, (front_hole_z_offset + front_hole_height + jack_height + wall) / 2])
-                    rotate([90, 0, 0])
-                        linear_extrude(height = 0.4+e)
-                            polygon([[0, -2], [-2, 2], [2, 2]]);
-            }
-            translate([wall + front_hole_width, 0, 0])
-                rotate([0, -90, 0])
-                    linear_extrude(front_hole_width)
-                        polygon([
-                            [back_hole_z_offset + back_hole_height - back_small_catch_length, jack_depth - back_small_catch_depth],
-                            [back_hole_z_offset + back_hole_height,                           jack_depth - back_small_catch_depth],
-                            [back_hole_z_offset + back_hole_height,                           jack_depth],
-                            [back_hole_z_offset + back_hole_height - back_small_catch_length, jack_depth]
-                        ]);
-            translate([wall + front_hole_width, 0, 0])
-                rotate([0, -90, 0])
-                    linear_extrude(front_hole_width)
-                        polygon([
-                            [back_hole_z_offset,                           jack_depth - back_large_catch_depth],
-                            [back_hole_z_offset + back_large_catch_length, jack_depth - back_large_catch_depth],
-                            [back_hole_z_offset + back_large_catch_length, jack_depth],
-                            [back_hole_z_offset,                           jack_depth]
-                        ]);
-        }
-    }
+    
+    translate([0, 0, keystone_depth/2])//makes the origin the face 
+        difference(){
+            //main body cuts are made from
+            cuboid([keystone_width, keystone_height, keystone_depth], chamfer=1.25, edges=[TOP], $fn = 10);
+            //cut 1
+            translate([0, cut_1_y_offset,cut_1_z_offset])
+                    cuboid([hole_width, cut_1_depth, cut_1_height], chamfer=3, edges=[FRONT+BOTTOM], $fn = 10);
+            //cut 2
+            translate([0, cut_2_y_offset, cut_2_z_offset])
+                    cuboid([hole_width, cut_2_depth, cut_2_height], $fn = 10);
+            //cut  3
+            translate([0, cut_3_y_offset, cut_3_z_offset])
+                    cuboid([hole_width, cut_3_depth, cut_3_height]);
+            // cut for the triangle
+            translate([0,(-keystone_height/2)+2.5 , -keystone_depth/2-.01])
+                rotate([0,0,90])
+                    linear_extrude(1)
+                        circle(r=3, $fn=3);
+        } 
 }
 
 // The main module for the plate generator
@@ -232,7 +204,7 @@ module plate_generator() {
                     partially_inside = (hole_y + slot_height/2 > 0 && hole_y - slot_height/2 < height);
                     show_hole = fully_inside || (half_height_holes && partially_inside && !fully_inside);
                     if (show_hole) {
-                        translate([side_x, hole_y, 0]) {
+                        translate([side_x, hole_y, -e]) {
                             linear_extrude(height = front_thickness + tolerance) {
                                 capsule_slot_2d(slot_len, slot_height);
                             }
@@ -270,13 +242,8 @@ module plate_generator() {
     module keystone_array() {
         if (keystones > 0) {
             for (i = [0:keystones-1]) {
-                translate([
-                    rack_width/2 - keystones*ks_w/2 + i*ks_w,
-                    height/2 + ks_h/2,
-                    0
-                ])
-                    rotate([90, 0, 0])
-                        keystone();
+                translate([(rack_width/2 - keystones*ks_w/2 + i*ks_w)+(ks_w/2), height/2, 0])
+                        build_keystone();
             }
         }
     }
@@ -294,7 +261,7 @@ module plate_generator() {
     }
 }
 
-if ($preview) {
+if ($preview || preview) {
     rotate([-90,0,0])
         translate([0, -height/2, -front_thickness/2])
             plate_generator();
