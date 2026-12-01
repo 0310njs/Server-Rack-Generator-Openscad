@@ -8,14 +8,21 @@ rack_width = 254.0; // [ 254.0:10 inch, 152.4:6 inch]
 rack_height = 1.0; // [0.5:0.5:5]
 // Thickness of the front plate
 front_plate_thickness = 3.0;
-preview = false;
-//============================================================================================
-
-/* [Advanced] */
 half_height_holes = true; // [true:Show partial holes at edges, false:Hide partial holes]
 //Adds additional strength
-ribs = true; // [true:Show structural ribs, false:Hide structural ribs]
+ribs = false; // [true:Show structural ribs, false:Hide structural ribs]
 
+preview = false;
+//============================================================================================
+/* [Custom Text Settings] */
+text1 = "PLATE GEN";
+text1_deboss = true;
+text1_size = 10;
+text1_font = "Nunito:style=Bold"; //[ "URW Gothic L:style=Book", "Nunito:style=Bold"]
+//Move text left or right.
+text1_side_offset = -40;  // [-95:0.1:95]
+//Move text up or down.
+text1_up_offset = -2;  // [-100:0.1:100]
 //============================================================================================
 /* [Keystone group 1] */
 // Add keystone jacks to the front panel.
@@ -29,7 +36,7 @@ keystones1_up_offset = 0;  // [-100:0.1:100]
 //increase or decrease the number of keystone jacks in the group.
 keystones1_num = 1; // [1:1:10]
 //increase or decrease the space between each keystone jacks in the group. When jack is at 90 degrees recommend 6.5 as min spaceing
-keystones1_spaceing = 0; // [0:0.1:20]
+keystones1_spaceing = 1; // [0:0.1:20]
 //Enabling this feature will stack the keystones vertically instead of horazontally
 keystones1_vertical = false;
 
@@ -44,7 +51,7 @@ keystones2_side_offset = 95;  // [-95:0.1:95]
 //Move keystone group up or down.
 keystones2_up_offset = 0;  // [-100:0.1:100]
 //increase or decrease the number of keystone jacks in the group.
-keystones2_num = 1; // [1:1:10]
+keystones2_num = 0; // [1:1:10]
 //increase or decrease the space between each keystone jacks in the group.
 keystones2_spaceing = 1; // [0:0.1:20]
 //Enabling this feature will stack the keystones vertically instead of horazontally
@@ -110,6 +117,20 @@ module build_keystone(){
         } 
 }
 
+module build_text(custom_text, deboss, text_size, text_font, text_side_offset, text_up_offset) {
+  if(!deboss){  
+    translate([ text_side_offset, -text_up_offset, front_plate_thickness/2])rotate([180,0,0,])
+      linear_extrude(front_plate_thickness)
+        text(custom_text, size = text_size, font = text_font);
+  }
+} 
+module cut_text(custom_text, deboss, text_size, text_font, text_side_offset, text_up_offset) {
+  if(deboss){  
+    translate([ text_side_offset, -text_up_offset, front_plate_thickness/2])rotate([180,0,0,])
+      linear_extrude(front_plate_thickness)
+        text(custom_text, size = text_size, font = text_font);
+  }
+} 
 // Helper module for simple chamfered rib (much faster)
 module chamfered_rib(width, thickness, depth, chamfer) {
     difference() {
@@ -264,15 +285,17 @@ module keystone_jack_group(keystone_jack_group, keystone_jack_side_offset, keyst
 
 // The main module for the plate generator
 module make_plate() {
-    $fn = 64;
 
     // Main assembly
+    difference(){
       union() {
         front_panel();
-          
+        build_text(text1, text1_deboss, text1_size, text1_font, text1_side_offset, text1_up_offset);
         keystone_jack_group(keystones1,keystones1_side_offset,keystones1_up_offset,keystones1_num,keystones1_I_rotate,keystones1_spaceing, keystones1_vertical);
         keystone_jack_group(keystones2,keystones2_side_offset,keystones2_up_offset,keystones2_num,keystones2_I_rotate,keystones2_spaceing, keystones2_vertical);
       }
+      cut_text(text1, text1_deboss, text1_size, text1_font, text1_side_offset, text1_up_offset);
+    }
     
 }
 //***********************************Main Building Modules*********************************//
