@@ -15,6 +15,7 @@ ribs = false; // [true:Show structural ribs, false:Hide structural ribs]
 preview = false;
 //============================================================================================
 /* [Custom Text Settings] */
+text1_enabled = true;
 text1 = "PLATE GEN";
 text1_deboss = true;
 text1_size = 10;
@@ -23,6 +24,17 @@ text1_font = "Nunito:style=Bold"; //[ "URW Gothic L:style=Book", "Nunito:style=B
 text1_side_offset = -40;  // [-95:0.1:95]
 //Move text up or down.
 text1_up_offset = -2;  // [-100:0.1:100]
+//============================================================================================
+/* [Vent/Mounting Hole Settings] */
+vent1_type = 1; // [1: Vertical Vents, 2: Horizontial Vents, 3: Server Mount Holes, 4: Ikea Mount Holes, 5: disable]
+vent1_height = 50;
+vent1_width = 50;
+vent1_size = 5;
+//Move text left or right.
+vent1_side_offset = 0;  // [-95:0.1:95]
+//Move text up or down.
+vent1_up_offset = 0;  // [-100:0.1:100]
+
 //============================================================================================
 /* [Keystone group 1] */
 // Add keystone jacks to the front panel.
@@ -117,22 +129,44 @@ module build_keystone(){
         } 
 }
 
-module build_text(custom_text, deboss, text_size, text_font, text_side_offset, text_up_offset) {
-  if(!deboss){  
-    translate([ text_side_offset, -text_up_offset, front_plate_thickness/2])rotate([180,0,0,])
-      linear_extrude(front_plate_thickness)
-        text(custom_text, size = text_size, font = text_font);
+// makes vertical slots
+module vertical_vents(height, width, size){
+  vent_spacing = 3;
+  // number of slots that will fit in the given width with spacing.
+  max_count = floor(width / (size+vent_spacing));
+  // when calculating the number of slots that will fit you get left over space new_width is the distance between the ends of the first and last slot.
+  new_width = width - (width - ((size+vent_spacing)*max_count));
+  size = size > height || size < 0 ? height : size;
+
+  translate([-(new_width/2) + (size+vent_spacing)/2, 0, 0]) {
+    for (i = [0:max_count-1]) {
+      translate([(size+vent_spacing)*i, 0, 0]) 
+        cuboid([size, height, front_plate_thickness + e*2], rounding=size/2, edges=["Z"], $fn = 40);
+    }
   }
-} 
-module cut_text(custom_text, deboss, text_size, text_font, text_side_offset, text_up_offset) {
-  if(deboss){  
-    translate([ text_side_offset, -text_up_offset, front_plate_thickness/2])rotate([180,0,0,])
-      linear_extrude(front_plate_thickness)
-        text(custom_text, size = text_size, font = text_font);
+}
+
+// makes horizontial slots
+module horizontial_vents(height, width, size){
+  vent_spacing = 3;
+  // number of slots that will fit in the given width with spacing.
+  max_count = floor(height / (size+vent_spacing));
+  // when calculating the number of slots that will fit you get left over space new_width is the distance between the ends of the first and last slot.
+  new_height = height - (height - ((size+vent_spacing)*max_count));
+  size = size > width || size < 0 ? width : size;
+  
+  translate([0, -(new_height/2) + (size+vent_spacing)/2, 0]) {
+    for (i = [0:max_count-1]) {
+      translate([0, (size+vent_spacing)*i, 0]) 
+        cuboid([width, size, front_plate_thickness + e*2], rounding=size/2, edges=["Z"], $fn = 40);
+    }
   }
-} 
+  
+  
+}
+/*
 // Helper module for simple chamfered rib (much faster)
-module chamfered_rib(width, thickness, depth, chamfer) {
+module build_chamfered_rib(width, thickness, depth, chamfer) {
     difference() {
         // Main rib body
         cube([width, thickness, depth]);
@@ -150,7 +184,7 @@ module chamfered_rib(width, thickness, depth, chamfer) {
 }
 
 // Create structural ribs within usable space constraints
-module structural_ribs() {
+module build_structural_ribs() {
     // TODO: verify usable_width is correct
     //6 inch racks (mounts=152.4mm; rails=15.875mm; usable space=120.65mm)
     //10 inch racks (mounts=254.0mm; rails=15.875mm; usable space=221.5mm)
@@ -186,12 +220,11 @@ module structural_ribs() {
         }
     }
 }
-
+*/
 //**************************************Helper Modules************************************//
-
 //***********************************Main Building Modules*********************************//
 // front_panel: used to create Rack panel with mounting holes
-module front_panel(){
+module build_front_panel(){
     // Create all rack holes
     module all_rack_holes() {
         // Rack standard: 3 holes per U, with specific positioning
@@ -282,6 +315,36 @@ module keystone_jack_group(keystone_jack_group, keystone_jack_side_offset, keyst
     }
 }
 
+// Makes embossed texted
+module build_text(text_enabled, custom_text, deboss, text_size, text_font, text_side_offset, text_up_offset) {
+  if(!deboss && text_enabled){  
+    translate([ text_side_offset, -text_up_offset, front_plate_thickness/2])rotate([180,0,0,])
+      linear_extrude(front_plate_thickness)
+        text(custom_text, size = text_size, font = text_font);
+  }
+} 
+
+// Make debossed texted
+module cut_text(text_enabled, custom_text, deboss, text_size, text_font, text_side_offset, text_up_offset) {
+  if(deboss && text_enabled){  
+    translate([ text_side_offset, -text_up_offset, front_plate_thickness/2])rotate([180,0,0,])
+      linear_extrude(front_plate_thickness)
+        text(custom_text, size = text_size, font = text_font);
+  }
+} 
+
+// Switch cases for which type of vent of mounting holes to cutout.
+module cut_vents_or_mounts(type, height, width, vent_size, vent_side_offset, vent_up_offset){
+  if(type == 1){
+    translate([vent_side_offset, - vent_up_offset, front_plate_thickness/2]) 
+    vertical_vents(height, width, vent_size);
+  }
+  if(type == 2){
+    translate([vent_side_offset, - vent_up_offset, front_plate_thickness/2]) 
+    horizontial_vents(height, width, vent_size);
+  }
+
+}
 
 // The main module for the plate generator
 module make_plate() {
@@ -289,14 +352,14 @@ module make_plate() {
     // Main assembly
     difference(){
       union() {
-        front_panel();
-        build_text(text1, text1_deboss, text1_size, text1_font, text1_side_offset, text1_up_offset);
+        build_front_panel();
+        build_text(text1_enabled, text1, text1_deboss, text1_size, text1_font, text1_side_offset, text1_up_offset);
         keystone_jack_group(keystones1,keystones1_side_offset,keystones1_up_offset,keystones1_num,keystones1_I_rotate,keystones1_spaceing, keystones1_vertical);
         keystone_jack_group(keystones2,keystones2_side_offset,keystones2_up_offset,keystones2_num,keystones2_I_rotate,keystones2_spaceing, keystones2_vertical);
       }
-      cut_text(text1, text1_deboss, text1_size, text1_font, text1_side_offset, text1_up_offset);
+      cut_text(text1_enabled, text1, text1_deboss, text1_size, text1_font, text1_side_offset, text1_up_offset);
+      cut_vents_or_mounts(vent1_type, vent1_height, vent1_width, vent1_size, vent1_side_offset, vent1_up_offset);
     }
-    
 }
 //***********************************Main Building Modules*********************************//
 
