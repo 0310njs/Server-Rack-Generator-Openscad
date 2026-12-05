@@ -11,8 +11,9 @@ front_plate_thickness = 3.0;
 half_height_holes = true; // [true:Show partial holes at edges, false:Hide partial holes]
 //Adds additional strength
 ribs = false; // [true:Show structural ribs, false:Hide structural ribs]
-
+// Lets you see the modle upright while you design it.
 preview = false;
+
 //============================================================================================
 /* [Custom Text Settings] */
 text1_enabled = true;
@@ -24,6 +25,7 @@ text1_font = "Nunito:style=Bold"; //[ "URW Gothic L:style=Book", "Nunito:style=B
 text1_side_offset = -40;  // [-95:0.1:95]
 //Move text up or down.
 text1_up_offset = -2;  // [-100:0.1:100]
+
 //============================================================================================
 /* [Vent/Mounting Hole Settings] */
 vent1_type = 1; // [1: Vertical Vents, 2: Horizontial Vents, 3: Server Mount Holes, 4: Ikea Mount Holes, 5: disable]
@@ -34,6 +36,8 @@ vent1_size = 5;
 vent1_side_offset = 0;  // [-95:0.1:95]
 //Move text up or down.
 vent1_up_offset = 0;  // [-100:0.1:100]
+// make the outside of the holes chamfered.
+Chamfer_Skadis_Slots = true;
 
 //============================================================================================
 /* [Keystone group 1] */
@@ -161,8 +165,52 @@ module horizontial_vents(height, width, size){
         cuboid([width, size, front_plate_thickness + e*2], rounding=size/2, edges=["Z"], $fn = 40);
     }
   }
+}
+
+  // Generate Holes with Checkerboard Staggering
+module ikea_holes(height, width) {
+
+  // (mm)
+  Skadis_Slot_Width = 5;    
+  Skadis_Slot_Height = 15;  
   
+  //hole spacing used in for loops
+  hole_spacing_x = 35 + Skadis_Slot_Width; // Horizontal distance between holes (mm)
+  hole_spacing_y = 25 - Skadis_Slot_Width; // Vertical distance between rows (every two rows)
   
+  //Calculates the number of columms and rows that will fit in area provided.
+  Number_Of_Columns = floor(((width-Skadis_Slot_Width)/(35 + Skadis_Slot_Width))+1);
+  Number_Of_Rows = floor(((height-Skadis_Slot_Height)/(25 - Skadis_Slot_Width))+1);
+  
+  //Calculates the extra space between columms and sides, rows and top/bottom. This is used to center the hole to the area.
+  extra_width = (width - ((Skadis_Slot_Width*Number_Of_Columns)+(35*(Number_Of_Columns-1)+Skadis_Slot_Width)));
+  extra_height = (height - ((Skadis_Slot_Height*Number_Of_Rows)+(5*(Number_Of_Rows-1))));
+  
+  //This translate centers the array of holes to the area provided
+  translate([-(width/2)+(extra_width/2)+(Skadis_Slot_Width), -(height/2)+(extra_height/2)+(Skadis_Slot_Height/2), 0]){
+    for (j = [0:Number_Of_Rows-1]) {
+        x_offset = (j % 2 == 0) ? hole_spacing_x / 2 : 0; // Offset every other row
+        col_reduction = (j % 2 == 0) ? 2 : 1;
+
+        for (i = [0:Number_Of_Columns-col_reduction]) {
+            // Extrude the hole through the board.
+          translate([ x_offset + i * hole_spacing_x, j * hole_spacing_y, 0 ])
+              cuboid([Skadis_Slot_Width, Skadis_Slot_Height, front_plate_thickness+e], rounding=Skadis_Slot_Width / 2 - 0.01, edges=["Z"], $fn = 30);
+          
+          //This if statment chamfers the outside of the slots when enabled.
+          if( Chamfer_Skadis_Slots ) {
+            hull() {
+              translate([ x_offset + i * hole_spacing_x, (j * hole_spacing_y) - (Skadis_Slot_Height / 2) + (Skadis_Slot_Width / 2), -front_plate_thickness/2 ]) {
+                cylinder(h=front_plate_thickness / 5, r1=Skadis_Slot_Width / 1.25, r2=Skadis_Slot_Width / 2, center=true);
+              }
+              translate([ x_offset + i * hole_spacing_x, (j * hole_spacing_y) + (Skadis_Slot_Height / 2) - (Skadis_Slot_Width / 2), -front_plate_thickness/2 ]) {
+                cylinder(h=front_plate_thickness / 5, r1=Skadis_Slot_Width / 1.25, r2=Skadis_Slot_Width / 2, center=true);
+              }
+            }
+          }
+        }
+    }
+  }
 }
 /*
 // Helper module for simple chamfered rib (much faster)
@@ -337,13 +385,20 @@ module cut_text(text_enabled, custom_text, deboss, text_size, text_font, text_si
 module cut_vents_or_mounts(type, height, width, vent_size, vent_side_offset, vent_up_offset){
   if(type == 1){
     translate([vent_side_offset, - vent_up_offset, front_plate_thickness/2]) 
-    vertical_vents(height, width, vent_size);
+      vertical_vents(height, width, vent_size);
   }
   if(type == 2){
     translate([vent_side_offset, - vent_up_offset, front_plate_thickness/2]) 
-    horizontial_vents(height, width, vent_size);
+      horizontial_vents(height, width, vent_size);
   }
-
+  if(type == 3){
+  
+  }
+  if(type == 4){
+    translate([vent_side_offset, - vent_up_offset, front_plate_thickness/2]){
+      ikea_holes(height, width);
+      }
+  }
 }
 
 // The main module for the plate generator
@@ -355,14 +410,13 @@ module make_plate() {
         build_front_panel();
         build_text(text1_enabled, text1, text1_deboss, text1_size, text1_font, text1_side_offset, text1_up_offset);
         keystone_jack_group(keystones1,keystones1_side_offset,keystones1_up_offset,keystones1_num,keystones1_I_rotate,keystones1_spaceing, keystones1_vertical);
-        keystone_jack_group(keystones2,keystones2_side_offset,keystones2_up_offset,keystones2_num,keystones2_I_rotate,keystones2_spaceing, keystones2_vertical);
+        keystone_jack_group(keystones2,keystones2_side_offset,keystones2_up_offset,keystones2_num,keystones2_I_rotate,keystones2_spaceing, keystones2_vertical); 
       }
       cut_text(text1_enabled, text1, text1_deboss, text1_size, text1_font, text1_side_offset, text1_up_offset);
-      cut_vents_or_mounts(vent1_type, vent1_height, vent1_width, vent1_size, vent1_side_offset, vent1_up_offset);
+      cut_vents_or_mounts(vent1_type, vent1_height, vent1_width, vent1_size, vent1_side_offset, vent1_up_offset);      
     }
 }
 //***********************************Main Building Modules*********************************//
-
 
 if ($preview || preview) {
     rotate([-90,0,0])
