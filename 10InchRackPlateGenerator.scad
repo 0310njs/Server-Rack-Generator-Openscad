@@ -29,11 +29,11 @@ text1_up_offset = -2;  // [-100:0.1:100]
 //============================================================================================
 /* [Vent/Mounting Hole Settings] */
 vent1_type = 1; // [1: Vertical Vents, 2: Horizontial Vents, 3: Server Mount Holes, 4: Ikea Mount Holes, 5: disable]
-vent1_height = 50;
+vent1_height = 30;
 vent1_width = 50;
 vent1_size = 5;
 //Move text left or right.
-vent1_side_offset = 0;  // [-95:0.1:95]
+vent1_side_offset = -70;  // [-95:0.1:95]
 //Move text up or down.
 vent1_up_offset = 0;  // [-100:0.1:100]
 // make the outside of the holes chamfered.
@@ -42,11 +42,11 @@ Chamfer_Skadis_Slots = true;
 //============================================================================================
 /* [Keystone group 1] */
 // Add keystone jacks to the front panel.
-keystones1 = false;    // [true: Place keystone jacks, false: Remove keystone jacks]
+keystones1 = true;    // [true: Place keystone jacks, false: Remove keystone jacks]
 //Rotate keystone jacks individually.
 keystones1_I_rotate = 0;  // [-90:90:180]
 //Move keystone group left or right. When jack is at 90 degrees recommend -91 as max offset
-keystones1_side_offset = -95;  // [-95:0.1:95]
+keystones1_side_offset = 70;  // [-95:0.1:95]
 //Move keystone group up or down.
 keystones1_up_offset = 0;  // [-100:0.1:100]
 //increase or decrease the number of keystone jacks in the group.
@@ -59,7 +59,7 @@ keystones1_vertical = false;
 //============================================================================================
 /* [Keystone group 2] */
 // Add keystone jacks to the front panel.
-keystones2 = false;    // [true: Place keystone jacks, false: Remove keystone jacks]
+keystones2 = true;    // [true: Place keystone jacks, false: Remove keystone jacks]
 //Rotate keystone jacks individually.
 keystones2_I_rotate = 0;  // [-90:90:180]
 //Move keystone group left or right. When jack is at 90 degrees recommend -91 as max offset
@@ -342,7 +342,7 @@ module build_front_panel(){
         cuboid([rack_width, height, front_plate_thickness], rounding=4, edges=["Z"], $fn = 20); 
         all_rack_holes(); 
       keystone_front_cutout(keystones1,keystones1_side_offset,keystones1_up_offset,keystones1_num,keystones1_I_rotate,keystones1_spaceing, keystones1_vertical);
-      //keystone_front_cutout(keystones2,keystones2_side_offset,keystones2_up_offset,keystones2_num,keystones2_I_rotate,keystones2_spaceing, keystones2_vertical);
+      keystone_front_cutout(keystones2,keystones2_side_offset,keystones2_up_offset,keystones2_num,keystones2_I_rotate,keystones2_spaceing, keystones2_vertical);
     }
 }
 
