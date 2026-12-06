@@ -67,7 +67,7 @@ keystones2_side_offset = 95;  // [-95:0.1:95]
 //Move keystone group up or down.
 keystones2_up_offset = 0;  // [-100:0.1:100]
 //increase or decrease the number of keystone jacks in the group.
-keystones2_num = 0; // [1:1:10]
+keystones2_num = 1; // [1:1:10]
 //increase or decrease the space between each keystone jacks in the group.
 keystones2_spaceing = 1; // [0:0.1:20]
 //Enabling this feature will stack the keystones vertically instead of horazontally
