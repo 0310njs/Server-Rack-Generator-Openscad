@@ -29,14 +29,15 @@ hex_bottom_frame = 10;  // [8:1:50]
 
 /* [Connection Parts]  */
 //Choose which type of connection part to generate
-connection_part = 1; // [1: Connector Plate, 2: Hex Plate, 3: Bolt, 4: Nut]
-//Choose to make the Connector Plate or Hex Plate double instead of single.
+connection_part = 1; // [1: Connector Plate, 2: Hex Washer, 3: Bolt, 4: Nut]
+//Choose to make the Connector Plate or Hex Washer double instead of single.
 doubled = false;
-//Choose to chamfer the corners of the hex plate
+//Choose to chamfer the corners of the hex washer
 hex_chamfered = false;
 //Choose to generate a bolt that is ready to be printed.
 print_ready_bolt = true;
-
+// convenience nut is used by inserting it in to back of the rails so you can screw the bolt right in.
+convenience_nut = true;
 /* [Hidden] */
 height = 44.45 * rack_height;
 depth = 100 * rack_depth;
@@ -240,7 +241,7 @@ module connector_plate_doubled(change_rack_height, hole_type){
   translate([.25,-height/2+3/2,0])
     cuboid([plate_width/2, 3, front_plate_thickness], rounding=1, edges=["Z"]);
 }
-module hex_plate(){
+module hex_washer(){
   limit = 12;
   //makes two cubes with a connecting cube then cuts out bolt holes
   if(doubled){
@@ -328,20 +329,22 @@ module printed_bolt(){
   }
 }
 module nut(){
-  nut_len=20;
+  nut_len=convenience_nut ? 5 : 20 ;
+  nut_lead_in2=convenience_nut ? 5 : 10 ;
   nut_name="M6";
   shaft_d=6.2;
   //the nut itself
   translate([0,0,nut_len/2])
-    trapezoidal_threaded_nut(nutwidth=10,id=shaft_d,l=nut_len,pitch=2.6,thread_angle=110, thread_depth=.50,lead_in2=10); 
+    trapezoidal_threaded_nut(nutwidth=10,id=shaft_d,l=nut_len,pitch=2.6,thread_angle=110, thread_depth=.50,lead_in2=nut_lead_in2); 
     //Close off the bottom of the nut
-    difference() {
-      translate([0,0,4])rotate([180,0,0])
-        screw_head(screw_info(nut_name,"hex", head_oversize=-.1));
-      translate([0,0,5+2]) 
-        cube(10,center=true);
+    if(!convenience_nut){
+      difference() {
+        translate([0,0,4])rotate([180,0,0])
+          screw_head(screw_info(nut_name,"hex", head_oversize=-.1));
+        translate([0,0,5+2]) 
+          cube(10,center=true);
+      }
     }
-    
 }
 //*******************************Rack Accessories Modules*************************//
 //*******************************Rack Frame Parts Modules*************************//
@@ -463,10 +466,10 @@ module rack_handles(){
         translate([0,0,Mounting_height/2-5/2])
           cube([frame_part_width,depth,5],center = true);
         // Rail connection point
-        translate([0,-depth/2+15/2,Mounting_height/2-23/2])
-          cube([frame_part_width, 15, 23],center = true);
-        translate([0,depth/2-15/2,Mounting_height/2-23/2])
-          cube([frame_part_width, 15, 23],center = true);
+        translate([0,-depth/2+16/2,Mounting_height/2-23/2])
+          cube([frame_part_width, 16, 23],center = true);
+        translate([0,depth/2-16/2,Mounting_height/2-23/2])
+          cube([frame_part_width, 16, 23],center = true);
         //Handle
         translate([0,0,Mounting_height/2+Handle_height/2])
           cuboid([frame_part_width, depth, Handle_height],rounding=3,edges=[TOP]);
@@ -626,6 +629,10 @@ module rack_panel(change_rack_height){
   }
 }
 module display_rack(){
+  half_U_offset = rack_height % 1 == 0.5 ? 7 : 5.5;
+  half_U_offset2 = rack_height % 1 == 0.5 ? 2 : -32;
+  half_U_offset3 = rack_height % 1 == 0.5 ? 2 : -1;
+  
   top_bottom_height=rack_height+1.5;
   //the bottom  
   translate([rack_width/2,0,0])
@@ -633,32 +640,32 @@ module display_rack(){
   translate([-rack_width/2,0,0])
     rack_feet();
   //the middle
-  rotate([90,0,0])translate([0,height/2+7,0]){
+  rotate([90,0,0])translate([0,height/2+half_U_offset,0]){
     translate([-rack_width/2,29,-depth/2])
       rack_rails(rack_height);
     translate([rack_width/2,29,-depth/2])
       rack_rails(rack_height);
   }
-  rotate([90,0,180])translate([0,height/2+7,0]){
+  rotate([90,0,180])translate([0,height/2+half_U_offset,0]){
     translate([-rack_width/2,29,-depth/2])
       rack_rails(rack_height);
     translate([rack_width/2,29,-depth/2])
       rack_rails(rack_height);
   }
   //the top
-  translate([rack_width/2,0,33+height+14])
+  translate([rack_width/2,0,33+height+(half_U_offset*2)])
     rack_handles();
-  translate([-rack_width/2,0,33+height+14])rotate([0,0,180])
+  translate([-rack_width/2,0,33+height+(half_U_offset*2)])rotate([0,0,180])
     rack_handles();
   //the top plate and holders
-  translate([0,0,front_plate_thickness/2+height+73])
+  translate([0,0,front_plate_thickness/2+height+65+(half_U_offset)])
     top_plate();
-  translate([rack_width/2+8,-depth/2-front_plate_thickness/2,front_plate_thickness/2+29+height+15.5])rotate([-90,0,0]){
+  translate([rack_width/2+8,-depth/2-front_plate_thickness/2,front_plate_thickness/2+29+height+(half_U_offset*2)+1.5])rotate([-90,0,0]){
     top_plate_holder();
     translate([-rack_width-16,0,0])mirror([1,0,0])
       top_plate_holder();
   }
-  translate([-rack_width/2-8,depth/2+front_plate_thickness/2,front_plate_thickness/2+29+height+15.5])rotate([-90,0,180]){
+  translate([-rack_width/2-8,depth/2+front_plate_thickness/2,front_plate_thickness/2+29+height+(half_U_offset*2)+1.5])rotate([-90,0,180]){
     top_plate_holder();
     translate([-rack_width-16,0,0])mirror([1,0,0])
       top_plate_holder();
@@ -675,11 +682,13 @@ module display_rack(){
       connector_plate(1, 2);
   }
   //side and back panels
-  translate([rack_width/2+16+3,0,-((1*44.45)/2)+((top_bottom_height-1)*44.45)+2])rotate([0,90,180])
-    side_panel(1);
-  translate([-rack_width/2-16-3,0,-((1*44.45)/2)+((top_bottom_height-1)*44.45)+2])rotate([0,90,0])
-    side_panel(1);
-  translate([0,depth/2,-((1*44.45)/2)+((top_bottom_height)*44.45)+2])rotate([0,90,90])
+  if(rack_height > 1 && !rack_height == 2){
+    translate([rack_width/2+16+3,0,-((1*44.45)/2)+((top_bottom_height-1)*44.45)+(half_U_offset2)])rotate([0,90,180])
+      side_panel(1);
+    translate([-rack_width/2-16-3,0,-((1*44.45)/2)+((top_bottom_height-1)*44.45)+(half_U_offset2)])rotate([0,90,0])
+      side_panel(1);
+  }
+  translate([0,depth/2,-((1*44.45)/2)+((top_bottom_height)*44.45)+(half_U_offset3)])rotate([0,90,90])
     rack_panel(1);
   translate([0,depth/2,((1*44.45)/2)+3])rotate([0,90,90])
     rack_panel(1);
@@ -735,7 +744,7 @@ module make_connection_parts(){
     }
   }
   if(connection_part==2){
-    hex_plate();
+    hex_washer();
   }
   if(connection_part==3){
     if(print_ready_bolt){
