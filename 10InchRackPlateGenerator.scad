@@ -28,6 +28,7 @@ text1_up_offset = -2;  // [-100:0.1:100]
 
 //============================================================================================
 /* [Vent/Mounting Hole Settings] */
+// Choose what type  of vent or holes you would like to store. or turn this off.
 vent1_type = 1; // [1: Vertical Vents, 2: Horizontial Vents, 3: Server Mount Holes, 4: Ikea Mount Holes, 5: disable]
 vent1_height = 30;
 vent1_width = 50;
@@ -41,6 +42,7 @@ Chamfer_Skadis_Slots = true;
 
 //============================================================================================
 /* [Mount Support Settings] */
+// Choose to put this on the front or back of the plate. or turn this off.
 sub1_type = 1; // [1: Back Mount Support, 2: Front Mount Support, 3:  disable]
 sub1_height = 5;
 sub1_width = 25;
@@ -51,6 +53,23 @@ sub1_fillet = .7; // [.1:0.1:1]
 sub1_side_offset = 0;  // [-95:0.1:95]
 //Move support up or down. Top of support zeroed to top of plate for easier measurement.
 sub1_up_offset = 0;  // [-100:0.1:100]
+
+//============================================================================================
+/* [USB/SD card Holder Settings] */
+//Choose what device you would like to store. or turn this off.
+holder1_type = 1; // [1: USB type A, 2: USB type C, 3:  SD card, 4:  MicroSD card, 5:  disable]
+//Rotate the whole holder 90 degrees.
+holder1_rotate = false;
+holder1_rows = 1;
+holder1_columns = 5;
+//control space between rows.
+holder1_row_spacing = 3;// [1:0.1:10]
+//control space between columns.
+holder1_column_spacing = 3; // [1:0.1:10]
+//Move holder left or right.
+holder1_side_offset = 0;  // [-95:0.1:95]
+//Move holder up or down.
+holder1_up_offset = 0;  // [-100:0.1:100]
 
 //============================================================================================
 /* [Keystone group 1] */
@@ -180,7 +199,7 @@ module horizontial_vents(height, width, size){
   }
 }
 
-  // Generate Holes with Checkerboard Staggering
+ // Generate Holes with Checkerboard Staggering
 module ikea_holes(height, width) {
 
   // (mm)
@@ -377,6 +396,44 @@ module build_keystone_jack_group(keystone_jack_group, keystone_jack_side_offset,
 }
 
 // Makes a support structure to hold up the back end of a component mount.
+module build_usb_sd(type, cut, yes_rotate, rows, columns, row_spacing, column_spacing, side_offset, up_offset){
+  
+  //if type 1 store USB A dim. If type 2 store USB C dim. If type 3 store SD card dim. If type 4 Micro SD card dim.
+                                   //USB A  :              USB C :               SD card : Micro SD card
+  slot_width = type == 1 ? 5.2 : type == 2 ? 3.8 : type == 3 ? 2.8 : 1.6;
+  slot_height = type == 1 ? 13.2 : type == 2 ? 9.2 : type == 3 ? 24.5 : 11.5;
+  slot_depth = type == 1 ? 16.0 : type == 2 ? 13.0 : type == 3 ? 18.0 : 12.0;
+  
+  slot_rotate = yes_rotate ? 90 : 0;
+  
+  magin = 10;
+  total_width = (slot_width*columns)+(column_spacing*(columns-1));
+  total_height = (slot_height*rows)+(row_spacing*(rows-1));
+  
+  rotate([0,0,slot_rotate]){
+    if(!cut){
+      if(type < 5){       
+        difference(){
+          translate([side_offset, -up_offset, ((slot_depth+2)/2)])//center body
+            cube([total_width+(magin/2),total_height+(magin/2),slot_depth+2],center=true);//body
+          translate([(-total_width/2)+(slot_width/2), (-total_height/2)+(slot_height/2), 0]){//center rows and columns
+            for (i = [0:rows-1]) { // loop for making rows
+              for (j = [0:columns-1]) { // loop for making columns
+                translate([side_offset + (j*(column_spacing+slot_width)) , -up_offset + (i*(row_spacing+slot_height)), (slot_depth/2)-e])
+                  cube([slot_width,slot_height,slot_depth],center=true);//slot cut
+              }
+            }
+          }
+        }
+      }
+    }else{// this case is used to cut a  window out of the plate for the build part.
+      translate([side_offset, -up_offset, front_plate_thickness/2])
+          cube([ total_width+(magin/2),total_height+(magin/2),front_plate_thickness+e*2],center=true);
+    }
+  }
+}
+
+// Makes a support structure to hold up the back end of a component mount.
 module build_mount_support(type, height, width, depth, fillet, sub_side_offset, sub_up_offset){
   if(type==1){
     translate([sub_side_offset, -sub_up_offset+(height/2)-(true_rack_height/2), front_plate_thickness+(depth)/2])
@@ -386,6 +443,7 @@ module build_mount_support(type, height, width, depth, fillet, sub_side_offset, 
       cuboid([width, height, depth], rounding=-depth*fillet, edges=[BACK+TOP], $fn = 40);
   }
 }
+
 // Makes embossed texted
 module build_text(text_enabled, custom_text, deboss, text_size, text_font, text_side_offset, text_up_offset) {
   if(!deboss && text_enabled){  
@@ -430,18 +488,21 @@ module make_plate() {
     // Main assembly
     difference(){
       union() {
-        build_front_panel();
+        difference(){
+          build_front_panel();
+          build_usb_sd(holder1_type, cut=true, holder1_rotate, holder1_rows, holder1_columns, holder1_row_spacing, holder1_column_spacing, holder1_side_offset, holder1_up_offset);
+        }
         build_text(text1_enabled, text1, text1_deboss, text1_size, text1_font, text1_side_offset, text1_up_offset);
         build_keystone_jack_group(keystones1,keystones1_side_offset,keystones1_up_offset,keystones1_num,keystones1_I_rotate,keystones1_spaceing, keystones1_vertical);
         build_keystone_jack_group(keystones2,keystones2_side_offset,keystones2_up_offset,keystones2_num,keystones2_I_rotate,keystones2_spaceing, keystones2_vertical); 
         build_mount_support(sub1_type, sub1_height, sub1_width, sub1_depth, sub1_fillet, sub1_side_offset, sub1_up_offset);
+        build_usb_sd(holder1_type, cut=false, holder1_rotate, holder1_rows, holder1_columns, holder1_row_spacing, holder1_column_spacing, holder1_side_offset, holder1_up_offset);
       }
       cut_text(text1_enabled, text1, text1_deboss, text1_size, text1_font, text1_side_offset, text1_up_offset);
       cut_vents_or_holes(vent1_type, vent1_height, vent1_width, vent1_size, vent1_side_offset, vent1_up_offset);      
     }
 }
 //***********************************Main Building Modules*********************************//
-
 
 if ($preview || preview) {
     rotate([-90,0,0])
