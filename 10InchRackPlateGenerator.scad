@@ -40,6 +40,19 @@ vent1_up_offset = 0;  // [-100:0.1:100]
 Chamfer_Skadis_Slots = true;
 
 //============================================================================================
+/* [Mount Support Settings] */
+sub1_type = 1; // [1: Back Mount Support, 2: Front Mount Support, 3:  disable]
+sub1_height = 5;
+sub1_width = 25;
+sub1_depth = 30;
+//control size of bottom fillet giving structure. Input is a percentage.
+sub1_fillet = .7; // [.1:0.1:1]
+//Move support left or right.
+sub1_side_offset = 0;  // [-95:0.1:95]
+//Move support up or down. Top of support zeroed to top of plate for easier measurement.
+sub1_up_offset = 0;  // [-100:0.1:100]
+
+//============================================================================================
 /* [Keystone group 1] */
 // Add keystone jacks to the front panel.
 keystones1 = true;    // [true: Place keystone jacks, false: Remove keystone jacks]
@@ -75,7 +88,7 @@ keystones2_vertical = false;
 
 //============================================================================================
 /* [Hidden] */
-height = 44.45 * rack_height;
+true_rack_height = 44.45 * rack_height;
 tolerance = 0.42;
 // Keystone jack dementions
 keystone_width = 19.9;
@@ -271,7 +284,7 @@ module build_structural_ribs() {
 */
 //**************************************Helper Modules************************************//
 //***********************************Main Building Modules*********************************//
-// front_panel: used to create Rack panel with mounting holes
+//used to create Rack panel with mounting holes
 module build_front_panel(){
     // Create all rack holes
     module all_rack_holes() {
@@ -295,17 +308,17 @@ module build_front_panel(){
         // Calculate how many full and partial U units we need to consider
         max_u = ceil(rack_height); // Include partial U units
         
-        translate([-rack_width/2, -height/2, 0]){
+        translate([-rack_width/2, -true_rack_height/2, 0]){
             for (side_x = [hole_left_x, hole_right_x]) {
                 for (u = [0:max_u-1]) {
                     for (hole_pos = u_hole_positions) {
                         // Calculate hole position from top of entire rack
-                        hole_y = height - (u * 44.45 + hole_pos);
+                        hole_y = true_rack_height - (u * 44.45 + hole_pos);
                         // Always show holes that are at least partially within the rack height
                         // Always show holes fully inside the rack
-                        fully_inside = (hole_y >= slot_height/2 && hole_y <= height - slot_height/2);
+                        fully_inside = (hole_y >= slot_height/2 && hole_y <= true_rack_height - slot_height/2);
                         // Show partial holes at edge only if half_heighc v v c  t_holes is true
-                        partially_inside = (hole_y + slot_height/2 > 0 && hole_y - slot_height/2 < height);
+                        partially_inside = (hole_y + slot_height/2 > 0 && hole_y - slot_height/2 < true_rack_height);
                         show_hole = fully_inside || (half_height_holes && partially_inside && !fully_inside);
                         if (show_hole) {
                             translate([side_x, hole_y, front_plate_thickness/2]) {
@@ -339,15 +352,15 @@ module build_front_panel(){
     difference(){
         translate([0, 0, front_plate_thickness/2])
         
-        cuboid([rack_width, height, front_plate_thickness], rounding=4, edges=["Z"], $fn = 20); 
+        cuboid([rack_width, true_rack_height, front_plate_thickness], rounding=4, edges=["Z"], $fn = 20); 
         all_rack_holes(); 
       keystone_front_cutout(keystones1,keystones1_side_offset,keystones1_up_offset,keystones1_num,keystones1_I_rotate,keystones1_spaceing, keystones1_vertical);
       keystone_front_cutout(keystones2,keystones2_side_offset,keystones2_up_offset,keystones2_num,keystones2_I_rotate,keystones2_spaceing, keystones2_vertical);
     }
 }
 
-// Keystone_jack_group: used to make the ports used to hold keystone jacks. lets you put up to 10 jacks per group.
-module keystone_jack_group(keystone_jack_group, keystone_jack_side_offset, keystone_jack_up_offset, keystone_jack_num, keystone_jack_I_rotate, keystone_jack_spaceing, keystone_jack_vertical){
+// used to make the ports for holding keystone jacks. lets you put up to 10 jacks per group.
+module build_keystone_jack_group(keystone_jack_group, keystone_jack_side_offset, keystone_jack_up_offset, keystone_jack_num, keystone_jack_I_rotate, keystone_jack_spaceing, keystone_jack_vertical){
     
     // checks if keystones should be made vertically or horazontally
     keystone_x_spacing = (keystone_jack_vertical) ? 0 : keystone_width + keystone_jack_spaceing;
@@ -363,6 +376,16 @@ module keystone_jack_group(keystone_jack_group, keystone_jack_side_offset, keyst
     }
 }
 
+// Makes a support structure to hold up the back end of a component mount.
+module build_mount_support(type, height, width, depth, fillet, sub_side_offset, sub_up_offset){
+  if(type==1){
+    translate([sub_side_offset, -sub_up_offset+(height/2)-(true_rack_height/2), front_plate_thickness+(depth)/2])
+      cuboid([width, height, depth], rounding=-depth*fillet, edges=[BACK+BOTTOM], $fn = 40);
+  }else if(type==2){
+    translate([sub_side_offset, -sub_up_offset+(height/2)-(true_rack_height/2), -(depth)/2])
+      cuboid([width, height, depth], rounding=-depth*fillet, edges=[BACK+TOP], $fn = 40);
+  }
+}
 // Makes embossed texted
 module build_text(text_enabled, custom_text, deboss, text_size, text_font, text_side_offset, text_up_offset) {
   if(!deboss && text_enabled){  
@@ -382,7 +405,7 @@ module cut_text(text_enabled, custom_text, deboss, text_size, text_font, text_si
 } 
 
 // Switch cases for which type of vent of mounting holes to cutout.
-module cut_vents_or_mounts(type, height, width, vent_size, vent_side_offset, vent_up_offset){
+module cut_vents_or_holes(type, height, width, vent_size, vent_side_offset, vent_up_offset){
   if(type == 1){
     translate([vent_side_offset, - vent_up_offset, front_plate_thickness/2]) 
       vertical_vents(height, width, vent_size);
@@ -409,18 +432,20 @@ module make_plate() {
       union() {
         build_front_panel();
         build_text(text1_enabled, text1, text1_deboss, text1_size, text1_font, text1_side_offset, text1_up_offset);
-        keystone_jack_group(keystones1,keystones1_side_offset,keystones1_up_offset,keystones1_num,keystones1_I_rotate,keystones1_spaceing, keystones1_vertical);
-        keystone_jack_group(keystones2,keystones2_side_offset,keystones2_up_offset,keystones2_num,keystones2_I_rotate,keystones2_spaceing, keystones2_vertical); 
+        build_keystone_jack_group(keystones1,keystones1_side_offset,keystones1_up_offset,keystones1_num,keystones1_I_rotate,keystones1_spaceing, keystones1_vertical);
+        build_keystone_jack_group(keystones2,keystones2_side_offset,keystones2_up_offset,keystones2_num,keystones2_I_rotate,keystones2_spaceing, keystones2_vertical); 
+        build_mount_support(sub1_type, sub1_height, sub1_width, sub1_depth, sub1_fillet, sub1_side_offset, sub1_up_offset);
       }
       cut_text(text1_enabled, text1, text1_deboss, text1_size, text1_font, text1_side_offset, text1_up_offset);
-      cut_vents_or_mounts(vent1_type, vent1_height, vent1_width, vent1_size, vent1_side_offset, vent1_up_offset);      
+      cut_vents_or_holes(vent1_type, vent1_height, vent1_width, vent1_size, vent1_side_offset, vent1_up_offset);      
     }
 }
 //***********************************Main Building Modules*********************************//
 
+
 if ($preview || preview) {
     rotate([-90,0,0])
-        translate([0,-height/2, -front_plate_thickness/2])
+        translate([0,-true_rack_height/2, -front_plate_thickness/2])
             make_plate();
             
 } else {
