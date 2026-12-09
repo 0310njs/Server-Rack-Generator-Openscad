@@ -1,7 +1,7 @@
 include <BOSL2/std.scad>
 include <BOSL2/walls.scad>
 
-/* [Panel settings] */
+/* [Plate settings] */
 // Rack Width 10 inch or 6 inch
 rack_width = 254.0; // [ 254.0:10 inch, 152.4:6 inch]
 // Height (measured in U)
@@ -9,8 +9,6 @@ rack_height = 1.0; // [0.5:0.5:5]
 // Thickness of the front plate
 front_plate_thickness = 3.0;
 half_height_holes = true; // [true:Show partial holes at edges, false:Hide partial holes]
-//Adds additional strength
-ribs = false; // [true:Show structural ribs, false:Hide structural ribs]
 // Lets you see the modle upright while you design it.
 preview = false;
 
@@ -69,7 +67,7 @@ holder1_column_spacing = 3; // [1:0.1:10]
 //Move holder left or right.
 holder1_side_offset = 0;  // [-95:0.1:95]
 //Move holder up or down.
-holder1_up_offset = 0;  // [-100:0.1:100]
+holder1_up_offset = -12;  // [-100:0.1:100]
 
 //============================================================================================
 /* [Keystone group 1] */
@@ -245,6 +243,11 @@ module ikea_holes(height, width) {
   }
 }
 /*
+//user input move back when ready
+//Adds additional strength
+ribs = false; // [true:Show structural ribs, false:Hide structural ribs]
+
+
 // Helper module for simple chamfered rib (much faster)
 module build_chamfered_rib(width, thickness, depth, chamfer) {
     difference() {
@@ -305,93 +308,30 @@ module build_structural_ribs() {
 //***********************************Main Building Modules*********************************//
 //used to create Rack panel with mounting holes
 module build_front_panel(){
-    // Create all rack holes
-    module all_rack_holes() {
-        // Rack standard: 3 holes per U, with specific positioning
-        // Each U is 44.45mm, holes are at specific positions within each U
-        hole_spacing_x = (rack_width == 152.4) ? 136.526 : 236.525; // 6 inch : 10 inch rack
-        hole_left_x = (rack_width - hole_spacing_x) / 2;
-        hole_right_x = (rack_width + hole_spacing_x) / 2;
-
-        // 10 inch rack = 10x7mm oval
-        // 6 inch rack = 3.25 x 6.5mm oval
-        slot_len = (rack_width == 152.4) ? 6.5 : 10.0;
-        slot_height = (rack_width == 152.4) ? 3.25 : 7.0;
-
-        // Standard rack hole positions within each 1U (44.45mm) unit:
-        // First hole: 6.35mm from top of U
-        // Second hole: 22.225mm from top of U (middle)
-        // Third hole: 38.1mm from top of U (6.35mm from bottom)
-        u_hole_positions = [6.35, 22.225, 38.1]; // positions within each U
-        
-        // Calculate how many full and partial U units we need to consider
-        max_u = ceil(rack_height); // Include partial U units
-        
-        translate([-rack_width/2, -true_rack_height/2, 0]){
-            for (side_x = [hole_left_x, hole_right_x]) {
-                for (u = [0:max_u-1]) {
-                    for (hole_pos = u_hole_positions) {
-                        // Calculate hole position from top of entire rack
-                        hole_y = true_rack_height - (u * 44.45 + hole_pos);
-                        // Always show holes that are at least partially within the rack height
-                        // Always show holes fully inside the rack
-                        fully_inside = (hole_y >= slot_height/2 && hole_y <= true_rack_height - slot_height/2);
-                        // Show partial holes at edge only if half_heighc v v c  t_holes is true
-                        partially_inside = (hole_y + slot_height/2 > 0 && hole_y - slot_height/2 < true_rack_height);
-                        show_hole = fully_inside || (half_height_holes && partially_inside && !fully_inside);
-                        if (show_hole) {
-                            translate([side_x, hole_y, front_plate_thickness/2]) {
-                                cuboid([slot_len, slot_height, front_plate_thickness + e*2],rounding=slot_height/2,edges=["Z"], $fn = 40);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-    // Punch the full keystone footprint through the front face plate
-    module keystone_front_cutout(keystone_jack_group, keystone_jack_side_offset, keystone_jack_up_offset, keystone_jack_num, keystone_jack_I_rotate, keystone_jack_spaceing, keystone_jack_vertical) {
-        
-        // checks if keystones should be made vertically or horazontally
-        keystone_x_spacing = (keystone_jack_vertical) ? 0 : keystone_width + keystone_jack_spaceing;
-        keystone_y_spacing = (keystone_jack_vertical) ? keystone_width + keystone_jack_spaceing : 0;
-        
-        if (keystone_jack_group) { //check if Keystone group enabled
-            translate([0, 0, front_plate_thickness/2]) {
-                for (i = [0:keystone_jack_num-1]) { // loop for making multible jacks
-                        translate([keystone_jack_side_offset + i*(keystone_x_spacing), -keystone_jack_up_offset + i*(keystone_y_spacing), 0])
-                            rotate([0,0,keystone_jack_I_rotate]) // rotate cuts for jacks individually
-                                cube([keystone_width, keystone_height, front_plate_thickness + 2 * tolerance], center=true);
-                }
-            }
-        }
-    }
     // Making the plate
-    //====================================================================================
-    difference(){
-        translate([0, 0, front_plate_thickness/2])
-        
-        cuboid([rack_width, true_rack_height, front_plate_thickness], rounding=4, edges=["Z"], $fn = 20); 
-        all_rack_holes(); 
-      keystone_front_cutout(keystones1,keystones1_side_offset,keystones1_up_offset,keystones1_num,keystones1_I_rotate,keystones1_spaceing, keystones1_vertical);
-      keystone_front_cutout(keystones2,keystones2_side_offset,keystones2_up_offset,keystones2_num,keystones2_I_rotate,keystones2_spaceing, keystones2_vertical);
-    }
+    translate([0, 0, front_plate_thickness/2])
+      cuboid([rack_width, true_rack_height, front_plate_thickness], rounding=4, edges=["Z"], $fn = 20);  
 }
 
 // used to make the ports for holding keystone jacks. lets you put up to 10 jacks per group.
-module build_keystone_jack_group(keystone_jack_group, keystone_jack_side_offset, keystone_jack_up_offset, keystone_jack_num, keystone_jack_I_rotate, keystone_jack_spaceing, keystone_jack_vertical){
+module build_keystone_jack_group(keystone_jack_group, side_offset, up_offset, num, I_rotate, spaceing, vertical, cut){
     
     // checks if keystones should be made vertically or horazontally
-    keystone_x_spacing = (keystone_jack_vertical) ? 0 : keystone_width + keystone_jack_spaceing;
-    keystone_y_spacing = (keystone_jack_vertical) ? keystone_width + keystone_jack_spaceing : 0;
+    keystone_x_spacing = (vertical) ? 0 : keystone_width + spaceing;
+    keystone_y_spacing = (vertical) ? keystone_width + spaceing : 0;
     
     if (keystone_jack_group){   //check if Keystone group enabled
-      for (i = [0:keystone_jack_num-1]) { // loop for making multible jacks
-        translate([keystone_jack_side_offset + i*(keystone_x_spacing), -keystone_jack_up_offset + i*(keystone_y_spacing), 0]) 
-        rotate([0,0,keystone_jack_I_rotate]){// rotate jacks individually
-          build_keystone();  
-            }    
-        }      
+      for (i = [0:num-1]) { // loop for making multible jacks
+        translate([side_offset + i*(keystone_x_spacing), -up_offset + i*(keystone_y_spacing), 0]) 
+        rotate([0,0,I_rotate]){// rotate jacks individually
+          if(cut){
+            translate([0,0,front_plate_thickness/2 ])
+            cube([keystone_width, keystone_height, front_plate_thickness + 2 * tolerance], center=true);
+          }else{
+            build_keystone();  
+          }
+        }    
+      }      
     }
 }
 
@@ -400,9 +340,9 @@ module build_usb_sd(type, cut, yes_rotate, rows, columns, row_spacing, column_sp
   
   //if type 1 store USB A dim. If type 2 store USB C dim. If type 3 store SD card dim. If type 4 Micro SD card dim.
                                    //USB A  :              USB C :               SD card : Micro SD card
-  slot_width = type == 1 ? 5.2 : type == 2 ? 3.8 : type == 3 ? 2.8 : 1.6;
-  slot_height = type == 1 ? 13.2 : type == 2 ? 9.2 : type == 3 ? 24.5 : 11.5;
-  slot_depth = type == 1 ? 16.0 : type == 2 ? 13.0 : type == 3 ? 18.0 : 12.0;
+  slot_width = type == 1 ? 4.65 : type == 2 ? 2.4 : type == 3 ? 2.25 : 0.75;
+  slot_height = type == 1 ? 12.45 : type == 2 ? 8.3 : type == 3 ? 24.1 : 11.2;
+  slot_depth = type == 1 ? 12.1 : type == 2 ? 7.5 : type == 3 ? 15.0 : 7.8;
   
   slot_rotate = yes_rotate ? 90 : 0;
   
@@ -426,7 +366,7 @@ module build_usb_sd(type, cut, yes_rotate, rows, columns, row_spacing, column_sp
           }
         }
       }
-    }else{// this case is used to cut a  window out of the plate for the build part.
+    }else if(type < 5){// this case is used to cut a  window out of the plate for the build part.
       translate([side_offset, -up_offset, front_plate_thickness/2])
           cube([ total_width+(magin/2),total_height+(magin/2),front_plate_thickness+e*2],center=true);
     }
@@ -452,6 +392,51 @@ module build_text(text_enabled, custom_text, deboss, text_size, text_font, text_
         text(custom_text, size = text_size, font = text_font);
   }
 } 
+
+// Cut out rack holes for mounting the plate.
+module cut_rack_holes() {
+    // Rack standard: 3 holes per U, with specific positioning
+    // Each U is 44.45mm, holes are at specific positions within each U
+    hole_spacing_x = (rack_width == 152.4) ? 136.526 : 236.525; // 6 inch : 10 inch rack
+    hole_left_x = (rack_width - hole_spacing_x) / 2;
+    hole_right_x = (rack_width + hole_spacing_x) / 2;
+
+    // 10 inch rack = 10x7mm oval
+    // 6 inch rack = 3.25 x 6.5mm oval
+    slot_len = (rack_width == 152.4) ? 6.5 : 10.0;
+    slot_height = (rack_width == 152.4) ? 3.25 : 7.0;
+
+    // Standard rack hole positions within each 1U (44.45mm) unit:
+    // First hole: 6.35mm from top of U
+    // Second hole: 22.225mm from top of U (middle)
+    // Third hole: 38.1mm from top of U (6.35mm from bottom)
+    u_hole_positions = [6.35, 22.225, 38.1]; // positions within each U
+    
+    // Calculate how many full and partial U units we need to consider
+    max_u = ceil(rack_height); // Include partial U units
+    
+    translate([-rack_width/2, -true_rack_height/2, 0]){
+        for (side_x = [hole_left_x, hole_right_x]) {
+            for (u = [0:max_u-1]) {
+                for (hole_pos = u_hole_positions) {
+                    // Calculate hole position from top of entire rack
+                    hole_y = true_rack_height - (u * 44.45 + hole_pos);
+                    // Always show holes that are at least partially within the rack height
+                    // Always show holes fully inside the rack
+                    fully_inside = (hole_y >= slot_height/2 && hole_y <= true_rack_height - slot_height/2);
+                    // Show partial holes at edge only if half_heighc v v c  t_holes is true
+                    partially_inside = (hole_y + slot_height/2 > 0 && hole_y - slot_height/2 < true_rack_height);
+                    show_hole = fully_inside || (half_height_holes && partially_inside && !fully_inside);
+                    if (show_hole) {
+                        translate([side_x, hole_y, front_plate_thickness/2]) {
+                            cuboid([slot_len, slot_height, front_plate_thickness + e*2],rounding=slot_height/2,edges=["Z"], $fn = 40);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 // Make debossed texted
 module cut_text(text_enabled, custom_text, deboss, text_size, text_font, text_side_offset, text_up_offset) {
@@ -488,16 +473,20 @@ module make_plate() {
     // Main assembly
     difference(){
       union() {
-        difference(){
+        difference(){// precuts for the builds
           build_front_panel();
           build_usb_sd(holder1_type, cut=true, holder1_rotate, holder1_rows, holder1_columns, holder1_row_spacing, holder1_column_spacing, holder1_side_offset, holder1_up_offset);
+          build_keystone_jack_group(keystones1,keystones1_side_offset,keystones1_up_offset,keystones1_num,
+      keystones1_I_rotate,keystones1_spaceing, keystones1_vertical, true);
+          build_keystone_jack_group(keystones2,keystones2_side_offset,keystones2_up_offset,keystones2_num,keystones2_I_rotate,keystones2_spaceing, keystones2_vertical, true); 
         }
         build_text(text1_enabled, text1, text1_deboss, text1_size, text1_font, text1_side_offset, text1_up_offset);
-        build_keystone_jack_group(keystones1,keystones1_side_offset,keystones1_up_offset,keystones1_num,keystones1_I_rotate,keystones1_spaceing, keystones1_vertical);
-        build_keystone_jack_group(keystones2,keystones2_side_offset,keystones2_up_offset,keystones2_num,keystones2_I_rotate,keystones2_spaceing, keystones2_vertical); 
+        build_keystone_jack_group(keystones1,keystones1_side_offset,keystones1_up_offset,keystones1_num,keystones1_I_rotate,keystones1_spaceing, keystones1_vertical, false);
+        build_keystone_jack_group(keystones2,keystones2_side_offset,keystones2_up_offset,keystones2_num,keystones2_I_rotate,keystones2_spaceing, keystones2_vertical, false); 
         build_mount_support(sub1_type, sub1_height, sub1_width, sub1_depth, sub1_fillet, sub1_side_offset, sub1_up_offset);
         build_usb_sd(holder1_type, cut=false, holder1_rotate, holder1_rows, holder1_columns, holder1_row_spacing, holder1_column_spacing, holder1_side_offset, holder1_up_offset);
       }
+      cut_rack_holes();
       cut_text(text1_enabled, text1, text1_deboss, text1_size, text1_font, text1_side_offset, text1_up_offset);
       cut_vents_or_holes(vent1_type, vent1_height, vent1_width, vent1_size, vent1_side_offset, vent1_up_offset);      
     }
