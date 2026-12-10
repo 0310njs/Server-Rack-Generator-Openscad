@@ -498,23 +498,7 @@ module front_panel(){
             }
         }
     }
-    // Punch the full keystone footprint through the front face plate
-    module keystone_front_cutout(keystone_jack_group, keystone_jack_side_offset, keystone_jack_up_offset, keystone_jack_num, keystone_jack_I_rotate, keystone_jack_spaceing, keystone_jack_vertical) {
-        
-        // checks if keystones should be made vertically or horazontally
-        keystone_x_spacing = (keystone_jack_vertical) ? 0 : keystone_width + keystone_jack_spaceing;
-        keystone_y_spacing = (keystone_jack_vertical) ? keystone_width + keystone_jack_spaceing : 0;
-        
-        if (keystone_jack_group) { //check if Keystone group enabled
-            translate([0, 0, front_plate_thickness/2]) {
-                for (i = [0:keystone_jack_num-1]) { // loop for making multible jacks
-                        translate([keystone_jack_side_offset + i*(keystone_x_spacing), -keystone_jack_up_offset + i*(keystone_y_spacing), 0])
-                            rotate([0,0,keystone_jack_I_rotate]) // rotate cuts for jacks individually
-                                cube([keystone_width, keystone_height, front_plate_thickness + 2 * tolerance], center=true);
-                }
-            }
-        }
-    }
+
     module component_front_cutout(component, component_width, component_height, component_depth, component_side_offset, component_up_offset, component_wire_holes, component_wire_diameter, component_90 ){
         
         turn90 = component_90 ? 90 : 0;
@@ -536,8 +520,6 @@ module front_panel(){
         
         cuboid([rack_width, height, front_plate_thickness], rounding=4, edges=["Z"], $fn = 20); 
         all_rack_holes(); 
-        keystone_front_cutout(keystones1,keystones1_side_offset,keystones1_up_offset,keystones1_num,keystones1_I_rotate,keystones1_spaceing, keystones1_vertical);
-        keystone_front_cutout(keystones2,keystones2_side_offset,keystones2_up_offset,keystones2_num,keystones2_I_rotate,keystones2_spaceing, keystones2_vertical);
 
         //Cutout window in rack panel for componets. will need to change translates later Translate Mark
         component_front_cutout(component1, component1_width, component1_height, component1_depth, component1_side_offset, component1_up_offset, component1_wire_holes, component1_wire_diameter, component1_90 );
@@ -594,20 +576,25 @@ module drawer_mount(component_width, component_height, component_depth, componen
 }
 }
 // Keystone_jack_group: used to make the ports used to hold keystone jacks. lets you put up to 10 jacks per group.
-module keystone_jack_group(keystone_jack_group, keystone_jack_side_offset, keystone_jack_up_offset, keystone_jack_num, keystone_jack_I_rotate, keystone_jack_spaceing, keystone_jack_vertical){
+module keystone_jack_group(keystone_jack_group, keystone_jack_side_offset, up_offset, num, I_rotate, spaceing, vertical, cut){
     
-    // checks if keystones should be made vertically or horazontally
-    keystone_x_spacing = (keystone_jack_vertical) ? 0 : keystone_width + keystone_jack_spaceing;
-    keystone_y_spacing = (keystone_jack_vertical) ? keystone_width + keystone_jack_spaceing : 0;
+  // checks if keystones should be made vertically or horazontally
+  keystone_x_spacing = (vertical) ? 0 : keystone_width + spaceing;
+  keystone_y_spacing = (vertical) ? keystone_width + spaceing : 0;
     
-    if (keystone_jack_group){   //check if Keystone group enabled
-      for (i = [0:keystone_jack_num-1]) { // loop for making multible jacks
-        translate([keystone_jack_side_offset + i*(keystone_x_spacing), -keystone_jack_up_offset + i*(keystone_y_spacing), 0]) 
-        rotate([0,0,keystone_jack_I_rotate]){// rotate jacks individually
+  if (keystone_jack_group){   //check if Keystone group enabled
+    for (i = [0:num-1]) { // loop for making multible jacks
+      translate([keystone_jack_side_offset + i*(keystone_x_spacing), -up_offset + i*(keystone_y_spacing), 0]) 
+      rotate([0,0,I_rotate]){// rotate jacks individually
+        if(cut){
+          translate([0,0,front_plate_thickness/2 ])
+          cube([keystone_width, keystone_height, front_plate_thickness + 2 * tolerance], center=true);
+        }else{
           build_keystone();  
-            }    
-        }      
-    }
+        }  
+      }    
+    }      
+  }
 }
 
 // This module is used to switch between the diffrenet types of mounts 
@@ -633,13 +620,17 @@ module build_mount(component, component_width, component_height, component_depth
 // Main assembly - boolean structure
 module make_rack(){
   union(){
-    front_panel();
-      build_mount(component1, component1_width, component1_height, component1_depth, component1_side_offset, component1_up_offset, component1_wire_holes, component1_wire_diameter, component1_air_holes, component1_90, component1_side_windows); 
-      build_mount(component2, component2_width, component2_height, component2_depth, component2_side_offset, component2_up_offset, component2_wire_holes, component2_wire_diameter, component2_air_holes, component2_90, component2_side_windows);
-      build_mount(component3, component3_width, component3_height, component3_depth, component3_side_offset, component3_up_offset, component3_wire_holes, component3_wire_diameter, component3_air_holes, component3_90, component3_side_windows);
-      keystone_jack_group(keystones1,keystones1_side_offset,keystones1_up_offset,keystones1_num,keystones1_I_rotate,keystones1_spaceing, keystones1_vertical);
-      keystone_jack_group(keystones2,keystones2_side_offset,keystones2_up_offset,keystones2_num,keystones2_I_rotate,keystones2_spaceing, keystones2_vertical);
+    difference(){
+        front_panel();
+        keystone_jack_group(keystones1,keystones1_side_offset,keystones1_up_offset,keystones1_num,keystones1_I_rotate,keystones1_spaceing, keystones1_vertical, true);
+        keystone_jack_group(keystones2,keystones2_side_offset,keystones2_up_offset,keystones2_num,keystones2_I_rotate,keystones2_spaceing, keystones2_vertical, true);
       }
+    build_mount(component1, component1_width, component1_height, component1_depth, component1_side_offset, component1_up_offset, component1_wire_holes, component1_wire_diameter, component1_air_holes, component1_90, component1_side_windows); 
+    build_mount(component2, component2_width, component2_height, component2_depth, component2_side_offset, component2_up_offset, component2_wire_holes, component2_wire_diameter, component2_air_holes, component2_90, component2_side_windows);
+    build_mount(component3, component3_width, component3_height, component3_depth, component3_side_offset, component3_up_offset, component3_wire_holes, component3_wire_diameter, component3_air_holes, component3_90, component3_side_windows);
+    keystone_jack_group(keystones1,keystones1_side_offset,keystones1_up_offset,keystones1_num,keystones1_I_rotate,keystones1_spaceing, keystones1_vertical, false);
+    keystone_jack_group(keystones2,keystones2_side_offset,keystones2_up_offset,keystones2_num,keystones2_I_rotate,keystones2_spaceing, keystones2_vertical, false);
+    }
   if(($preview || preview) && guide_rails_on){
       guide_rails();
   }
