@@ -497,12 +497,6 @@ module gpu_sheild_cutout(){
 }
 //**************************************Helper Modules************************************//
 //***********************************Main Building Modules*********************************//
-// Used to create a mounting plate with mounting holes for everything to go on.
-module build_mounting_plate(){
-  // Making the plate
-  translate([0, 0, mounting_plate_thickness/2])
-    cuboid([rack_width, height, mounting_plate_thickness], rounding=4, edges=["Z"], $fn = 20); 
-}
 
 {// Mounts
 //  Builds insert type mount.
@@ -552,6 +546,14 @@ module drawer_mount(component_width, component_height, component_depth, componen
   build_drawer_body(component_width, component_height, component_depth, component_side_offset, component_up_offset);
 }
 }
+
+// Used to create a mounting plate with mounting holes for everything to go on.
+module build_mounting_plate(){
+  // Making the plate
+  translate([0, 0, mounting_plate_thickness/2])
+    cuboid([rack_width, height, mounting_plate_thickness], rounding=4, edges=["Z"], $fn = 20); 
+}
+
 // Used to make the ports used to hold keystone jacks. lets you put up to 10 jacks per group.
 module build_keystone_jack_group(keystone_jack_group, keystone_jack_side_offset, up_offset, num, I_rotate, spaceing, vertical, cut){
     

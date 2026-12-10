@@ -1,6 +1,7 @@
 include <BOSL2/std.scad>
 include <BOSL2/walls.scad>
 include <BOSL2/screws.scad>
+
 /* [What to generate Settings] */
 //Choose to generate a part of the frame or one of the many smaller parts call accessories.
 show_me=1; // [1: Rack Frame Parts, 2: Rack Accessories]
@@ -59,6 +60,7 @@ frame_part_width=32;
 
 // Makes mounting holes per the U size. "thickness" change to allow a long enough hole to cut the whole matterial. "slot" t/f control if the holes are round or slots.
 module mount_holes(thickness,type,cut,change_rack_height) {
+  rack_width = 254;
   rack_height = change_rack_height;
   height = rack_height * 44.45;
   // Rack standard: 3 holes per U, with specific positioning
@@ -522,11 +524,13 @@ module rack_handles(){
   }
 }
 module top_plate(){
-  plate_width=220;
+  plate_width=rack_width == 254 ? 220 : 117;
   plate_depth=depth+7;
   
   cutout_width=20;
   cutout_depth=10;
+  
+  rack_width = 254;
   
   slot_len = (rack_width == 152.4) ? 6.5 : 10.0;
   slot_height = (rack_width == 152.4) ? 3.25 : 7.0;
@@ -682,7 +686,7 @@ module display_rack(){
       connector_plate(1, 2);
   }
   //side and back panels
-  if(rack_height > 1 && !rack_height == 2){
+  if(rack_height > 1 && rack_height != 2){
     translate([rack_width/2+16+3,0,-((1*44.45)/2)+((top_bottom_height-1)*44.45)+(half_U_offset2)])rotate([0,90,180])
       side_panel(1);
     translate([-rack_width/2-16-3,0,-((1*44.45)/2)+((top_bottom_height-1)*44.45)+(half_U_offset2)])rotate([0,90,0])
