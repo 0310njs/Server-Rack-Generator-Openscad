@@ -1,12 +1,12 @@
 include <BOSL2/std.scad>
 include <BOSL2/walls.scad>
 
-/* [Panel settings] */
+/* [Plate settings] */
 rack_width = 254.0; // [ 254.0:10 inch, 152.4:6 inch]
 // Height of the rack in U units, can be a fraction for partial U (e.g. 1.5 for 1U plus half of the next U)
 rack_height = 1.0; // [0.5:0.5:5.5]
 // Thickness of the front panel (the flat face plate).
-front_plate_thickness = 3.0;
+mounting_plate_thickness = 3.0;
 // Guide rails show the suggested boundrys of the mounts of the rack.(guide rails will not show up in final rendering).
 guide_rails_on = true;
 preview = false;
@@ -208,7 +208,7 @@ module build_keystone(){
 module build_component_body(component_width, component_height, component_depth, component_side_offset, component_up_offset){
   {//Varibles
   chassis_edge_radius = 2.0;
-  no_front_cutout = front_plate_hole ? 0 : front_plate_thickness + tolerance;
+  no_front_cutout = front_plate_hole ? 0 : mounting_plate_thickness + tolerance;
   $fn = 64;
   }
   //used to make a sold rounded square to be cut up.
@@ -231,7 +231,7 @@ module build_component_body(component_width, component_height, component_depth, 
 module build_ext_component_body(component_width, component_height, component_depth, component_side_offset, component_up_offset, component_ext){
   {//Varibles
   chassis_edge_radius = 2.0;
-  no_front_cutout = front_plate_hole ? 0 : front_plate_thickness + tolerance;
+  no_front_cutout = front_plate_hole ? 0 : mounting_plate_thickness + tolerance;
   $fn = 64;
   }
   //used to make a sold rounded square to be cut up.
@@ -262,7 +262,7 @@ module build_lip(component_width, component_height, component_depth, component_s
 
 // builds small triangle stoppers on the back end of the component body farthest from the mounting plate.
 module build_stopper(component_width, component_height, component_depth, component_side_offset, component_up_offset){
-  no_front_cutout = front_plate_hole ? 0 : front_plate_thickness + tolerance;
+  no_front_cutout = front_plate_hole ? 0 : mounting_plate_thickness + tolerance;
   translate([component_side_offset - component_width/2-2, component_height/2 + case_thickness/2 - component_up_offset, component_depth +  no_front_cutout + 3.5 + tolerance])rotate([90,90,0])
       wedge([3,stopper_size,stopper_size]);
   translate([component_side_offset + component_width/2+2, component_height/2 + case_thickness/2 - component_up_offset, component_depth +  no_front_cutout + lip_offset + tolerance])rotate([90,-90,0])
@@ -271,7 +271,7 @@ module build_stopper(component_width, component_height, component_depth, compone
 
 // Makes a cutout on the backend of the component body farthest from the mounting plate for zipties.
 module cut_zip_tie_holes(component_width, component_height, component_depth, component_side_offset, component_up_offset) {
-  no_front_cutout = front_plate_hole ? 0 : front_plate_thickness + tolerance;
+  no_front_cutout = front_plate_hole ? 0 : mounting_plate_thickness + tolerance;
   // Zip tie holes
   zip_z = component_depth + (zip_tie_cutout_depth/2) + no_front_cutout + lip_offset;
   for (i = [0:zip_tie_hole_count - 1]) {
@@ -323,8 +323,8 @@ module cut_air_holes(component_width, component_height, component_depth, compone
 module cut_power_wire_holes(component_width, component_height, component_depth, component_side_offset, component_up_offset, front_wire_holes, wire_diameter, component_90) {
     
     // When the front is solid the switch slides in from the back, so everything
-    // shifts rearward by front_plate_thickness to keep zip ties at the switch's back face.
-    solid_z_offset = front_plate_hole ? 0 : front_plate_thickness;
+    // shifts rearward by mounting_plate_thickness to keep zip ties at the switch's back face.
+    solid_z_offset = front_plate_hole ? 0 : mounting_plate_thickness;
     chassis_depth_main = component_depth + zip_tie_cutout_depth + solid_z_offset;
         
     mid_y = - component_up_offset; // Midplane of switch opening
@@ -346,7 +346,7 @@ module cut_power_wire_holes(component_width, component_height, component_depth, 
 
 // cuts out the whole top part of the component body
 module cut_top(component_width, component_height, component_depth, component_side_offset, component_up_offset){
-  no_front_cutout = front_plate_hole ? 0 : front_plate_thickness + tolerance;
+  no_front_cutout = front_plate_hole ? 0 : mounting_plate_thickness + tolerance;
   translate([component_side_offset, - component_height/2 - component_up_offset - e, (component_depth + zip_tie_cutout_depth +  no_front_cutout)/2])
     cube([component_width + (tolerance*2) ,case_thickness*2,component_depth + zip_tie_cutout_depth +  no_front_cutout], center = true);
 }
@@ -364,7 +364,7 @@ module cut_side_windows(component_width, component_height, component_depth, comp
 //Builds tray like rectangle body with  handle cutout.
 module build_drawer_body(component_width, component_height, component_depth, component_side_offset, component_up_offset){
   {//Varibles
-  no_front_cutout = front_plate_hole ? 0 : front_plate_thickness + tolerance;
+  no_front_cutout = front_plate_hole ? 0 : mounting_plate_thickness + tolerance;
   drawer_wall_thickness = 2;
   check_fillet = handle_height - handle_bottom_fillet;
   handle_top_fillet = check_fillet > limit_fillet ? limit_fillet : check_fillet;
@@ -452,61 +452,17 @@ module gpu_sheild_cutout(){
 }
 //**************************************Helper Modules************************************//
 //***********************************Main Building Modules*********************************//
-// front_panel: used to create Rack panel with mounting holes
-module front_panel(){
-    // Create all rack holes
-    module all_rack_holes() {
-        // Rack standard: 3 holes per U, with specific positioning
-        // Each U is 44.45mm, holes are at specific positions within each U
-        hole_spacing_x = (rack_width == 152.4) ? 136.526 : 236.525; // 6 inch : 10 inch rack
-        hole_left_x = (rack_width - hole_spacing_x) / 2;
-        hole_right_x = (rack_width + hole_spacing_x) / 2;
-
-        // 10 inch rack = 10x7mm oval
-        // 6 inch rack = 3.25 x 6.5mm oval
-        slot_len = (rack_width == 152.4) ? 6.5 : 10.0;
-        slot_height = (rack_width == 152.4) ? 3.25 : 7.0;
-
-        // Standard rack hole positions within each 1U (44.45mm) unit:
-        // First hole: 6.35mm from top of U
-        // Second hole: 22.225mm from top of U (middle)
-        // Third hole: 38.1mm from top of U (6.35mm from bottom)
-        u_hole_positions = [6.35, 22.225, 38.1]; // positions within each U
-        
-        // Calculate how many full and partial U units we need to consider
-        max_u = ceil(rack_height); // Include partial U units
-        
-        translate([-rack_width/2, -height/2, 0]){
-            for (side_x = [hole_left_x, hole_right_x]) {
-                for (u = [0:max_u-1]) {
-                    for (hole_pos = u_hole_positions) {
-                        // Calculate hole position from top of entire rack
-                        hole_y = height - (u * 44.45 + hole_pos);
-                        // Always show holes that are at least partially within the rack height
-                        // Always show holes fully inside the rack
-                        fully_inside = (hole_y >= slot_height/2 && hole_y <= height - slot_height/2);
-                        // Show partial holes at edge only if half_heighc v v c  t_holes is true
-                        partially_inside = (hole_y + slot_height/2 > 0 && hole_y - slot_height/2 < height);
-                        show_hole = fully_inside || (half_height_holes && partially_inside && !fully_inside);
-                        if (show_hole) {
-                            translate([side_x, hole_y, front_plate_thickness/2]) {
-                                cuboid([slot_len, slot_height, front_plate_thickness + e*2],rounding=slot_height/2,edges=["Z"], $fn = 40);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
+// Used to create a mounting plate with mounting holes for everything to go on.
+module build_mounting_plate(){
 
     module component_front_cutout(component, component_width, component_height, component_depth, component_side_offset, component_up_offset, component_wire_holes, component_wire_diameter, component_90 ){
         
         turn90 = component_90 ? 90 : 0;
         
-        no_front_cutout = front_plate_hole ? 0 : front_plate_thickness/2;
+        no_front_cutout = front_plate_hole ? 0 : mounting_plate_thickness/2;
         if (component < 4) {           
-            rotate([0,0,turn90])translate([component_side_offset, - component_up_offset, front_plate_thickness/2 + no_front_cutout])
-                cuboid([component_width + tolerance*2, component_height + tolerance*2, front_plate_thickness+1], $fn = 10);
+            rotate([0,0,turn90])translate([component_side_offset, - component_up_offset, mounting_plate_thickness/2 + no_front_cutout])
+                cuboid([component_width + tolerance*2, component_height + tolerance*2, mounting_plate_thickness+1], $fn = 10);
             if (component_wire_holes < 4){
                 rotate([0,0,turn90])
                 cut_power_wire_holes(component_width, component_height, component_depth, component_side_offset, component_up_offset, component_wire_holes,component_wire_diameter, component_90); 
@@ -516,10 +472,8 @@ module front_panel(){
     // Making the plate
     //====================================================================================
     difference(){
-        translate([0, 0, front_plate_thickness/2])
-        
-        cuboid([rack_width, height, front_plate_thickness], rounding=4, edges=["Z"], $fn = 20); 
-        all_rack_holes(); 
+        translate([0, 0, mounting_plate_thickness/2])
+        cuboid([rack_width, height, mounting_plate_thickness], rounding=4, edges=["Z"], $fn = 20); 
 
         //Cutout window in rack panel for componets. will need to change translates later Translate Mark
         component_front_cutout(component1, component1_width, component1_height, component1_depth, component1_side_offset, component1_up_offset, component1_wire_holes, component1_wire_diameter, component1_90 );
@@ -527,8 +481,54 @@ module front_panel(){
         component_front_cutout(component3, component3_width, component3_height, component3_depth, component3_side_offset, component3_up_offset, component3_wire_holes, component3_wire_diameter, component3_90 );
     }
 }
+
+// Create all rack holes
+module cut_rack_holes() {
+    // Rack standard: 3 holes per U, with specific positioning
+    // Each U is 44.45mm, holes are at specific positions within each U
+    hole_spacing_x = (rack_width == 152.4) ? 136.526 : 236.525; // 6 inch : 10 inch rack
+    hole_left_x = (rack_width - hole_spacing_x) / 2;
+    hole_right_x = (rack_width + hole_spacing_x) / 2;
+
+    // 10 inch rack = 10x7mm oval
+    // 6 inch rack = 3.25 x 6.5mm oval
+    slot_len = (rack_width == 152.4) ? 6.5 : 10.0;
+    slot_height = (rack_width == 152.4) ? 3.25 : 7.0;
+
+    // Standard rack hole positions within each 1U (44.45mm) unit:
+    // First hole: 6.35mm from top of U
+    // Second hole: 22.225mm from top of U (middle)
+    // Third hole: 38.1mm from top of U (6.35mm from bottom)
+    u_hole_positions = [6.35, 22.225, 38.1]; // positions within each U
+    
+    // Calculate how many full and partial U units we need to consider
+    max_u = ceil(rack_height); // Include partial U units
+    
+    translate([-rack_width/2, -height/2, 0]){
+        for (side_x = [hole_left_x, hole_right_x]) {
+            for (u = [0:max_u-1]) {
+                for (hole_pos = u_hole_positions) {
+                    // Calculate hole position from top of entire rack
+                    hole_y = height - (u * 44.45 + hole_pos);
+                    // Always show holes that are at least partially within the rack height
+                    // Always show holes fully inside the rack
+                    fully_inside = (hole_y >= slot_height/2 && hole_y <= height - slot_height/2);
+                    // Show partial holes at edge only if half_heighc v v c  t_holes is true
+                    partially_inside = (hole_y + slot_height/2 > 0 && hole_y - slot_height/2 < height);
+                    show_hole = fully_inside || (half_height_holes && partially_inside && !fully_inside);
+                    if (show_hole) {
+                        translate([side_x, hole_y, mounting_plate_thickness/2]) {
+                            cuboid([slot_len, slot_height, mounting_plate_thickness + e*2],rounding=slot_height/2,edges=["Z"], $fn = 40);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 {// Mounts
-//  Builds insert typr mount.
+//  Builds insert type mount.
 module insert_mount(component_width, component_height, component_depth, component_side_offset, component_up_offset, front_wire_holes, component_wire_diameter, air_holes, component_side_windows) {
   
   difference(){
@@ -575,8 +575,8 @@ module drawer_mount(component_width, component_height, component_depth, componen
   build_drawer_body(component_width, component_height, component_depth, component_side_offset, component_up_offset);
 }
 }
-// Keystone_jack_group: used to make the ports used to hold keystone jacks. lets you put up to 10 jacks per group.
-module keystone_jack_group(keystone_jack_group, keystone_jack_side_offset, up_offset, num, I_rotate, spaceing, vertical, cut){
+// Used to make the ports used to hold keystone jacks. lets you put up to 10 jacks per group.
+module build_keystone_jack_group(keystone_jack_group, keystone_jack_side_offset, up_offset, num, I_rotate, spaceing, vertical, cut){
     
   // checks if keystones should be made vertically or horazontally
   keystone_x_spacing = (vertical) ? 0 : keystone_width + spaceing;
@@ -587,8 +587,8 @@ module keystone_jack_group(keystone_jack_group, keystone_jack_side_offset, up_of
       translate([keystone_jack_side_offset + i*(keystone_x_spacing), -up_offset + i*(keystone_y_spacing), 0]) 
       rotate([0,0,I_rotate]){// rotate jacks individually
         if(cut){
-          translate([0,0,front_plate_thickness/2 ])
-          cube([keystone_width, keystone_height, front_plate_thickness + 2 * tolerance], center=true);
+          translate([0,0,mounting_plate_thickness/2 ])
+          cube([keystone_width, keystone_height, mounting_plate_thickness + 2 * tolerance], center=true);
         }else{
           build_keystone();  
         }  
@@ -621,15 +621,16 @@ module build_mount(component, component_width, component_height, component_depth
 module make_rack(){
   union(){
     difference(){
-        front_panel();
-        keystone_jack_group(keystones1,keystones1_side_offset,keystones1_up_offset,keystones1_num,keystones1_I_rotate,keystones1_spaceing, keystones1_vertical, true);
-        keystone_jack_group(keystones2,keystones2_side_offset,keystones2_up_offset,keystones2_num,keystones2_I_rotate,keystones2_spaceing, keystones2_vertical, true);
+      build_mounting_plate();
+      cut_rack_holes();
+      build_keystone_jack_group(keystones1,keystones1_side_offset,keystones1_up_offset,keystones1_num,keystones1_I_rotate,keystones1_spaceing, keystones1_vertical, true);
+      build_keystone_jack_group(keystones2,keystones2_side_offset,keystones2_up_offset,keystones2_num,keystones2_I_rotate,keystones2_spaceing, keystones2_vertical, true);
       }
     build_mount(component1, component1_width, component1_height, component1_depth, component1_side_offset, component1_up_offset, component1_wire_holes, component1_wire_diameter, component1_air_holes, component1_90, component1_side_windows); 
     build_mount(component2, component2_width, component2_height, component2_depth, component2_side_offset, component2_up_offset, component2_wire_holes, component2_wire_diameter, component2_air_holes, component2_90, component2_side_windows);
     build_mount(component3, component3_width, component3_height, component3_depth, component3_side_offset, component3_up_offset, component3_wire_holes, component3_wire_diameter, component3_air_holes, component3_90, component3_side_windows);
-    keystone_jack_group(keystones1,keystones1_side_offset,keystones1_up_offset,keystones1_num,keystones1_I_rotate,keystones1_spaceing, keystones1_vertical, false);
-    keystone_jack_group(keystones2,keystones2_side_offset,keystones2_up_offset,keystones2_num,keystones2_I_rotate,keystones2_spaceing, keystones2_vertical, false);
+    build_keystone_jack_group(keystones1,keystones1_side_offset,keystones1_up_offset,keystones1_num,keystones1_I_rotate,keystones1_spaceing, keystones1_vertical, false);
+    build_keystone_jack_group(keystones2,keystones2_side_offset,keystones2_up_offset,keystones2_num,keystones2_I_rotate,keystones2_spaceing, keystones2_vertical, false);
     }
   if(($preview || preview) && guide_rails_on){
       guide_rails();

@@ -7,7 +7,7 @@ rack_width = 254.0; // [ 254.0:10 inch, 152.4:6 inch]
 // Height (measured in U)
 rack_height = 1.0; // [0.5:0.5:5]
 // Thickness of the front plate
-front_plate_thickness = 3.0;
+mounting_plate_thickness = 3.0;
 half_height_holes = true; // [true:Show partial holes at edges, false:Hide partial holes]
 // Lets you see the modle upright while you design it.
 preview = false;
@@ -175,7 +175,7 @@ module vertical_vents(height, width, size){
   translate([-(new_width/2) + (size+vent_spacing)/2, 0, 0]) {
     for (i = [0:max_count-1]) {
       translate([(size+vent_spacing)*i, 0, 0]) 
-        cuboid([size, height, front_plate_thickness + e*2], rounding=size/2, edges=["Z"], $fn = 40);
+        cuboid([size, height, mounting_plate_thickness + e*2], rounding=size/2, edges=["Z"], $fn = 40);
     }
   }
 }
@@ -192,7 +192,7 @@ module horizontial_vents(height, width, size){
   translate([0, -(new_height/2) + (size+vent_spacing)/2, 0]) {
     for (i = [0:max_count-1]) {
       translate([0, (size+vent_spacing)*i, 0]) 
-        cuboid([width, size, front_plate_thickness + e*2], rounding=size/2, edges=["Z"], $fn = 40);
+        cuboid([width, size, mounting_plate_thickness + e*2], rounding=size/2, edges=["Z"], $fn = 40);
     }
   }
 }
@@ -225,16 +225,16 @@ module ikea_holes(height, width) {
         for (i = [0:Number_Of_Columns-col_reduction]) {
             // Extrude the hole through the board.
           translate([ x_offset + i * hole_spacing_x, j * hole_spacing_y, 0 ])
-              cuboid([Skadis_Slot_Width, Skadis_Slot_Height, front_plate_thickness+e], rounding=Skadis_Slot_Width / 2 - 0.01, edges=["Z"], $fn = 30);
+              cuboid([Skadis_Slot_Width, Skadis_Slot_Height, mounting_plate_thickness+e], rounding=Skadis_Slot_Width / 2 - 0.01, edges=["Z"], $fn = 30);
           
           //This if statment chamfers the outside of the slots when enabled.
           if( Chamfer_Skadis_Slots ) {
             hull() {
-              translate([ x_offset + i * hole_spacing_x, (j * hole_spacing_y) - (Skadis_Slot_Height / 2) + (Skadis_Slot_Width / 2), -front_plate_thickness/2 ]) {
-                cylinder(h=front_plate_thickness / 5, r1=Skadis_Slot_Width / 1.25, r2=Skadis_Slot_Width / 2, center=true);
+              translate([ x_offset + i * hole_spacing_x, (j * hole_spacing_y) - (Skadis_Slot_Height / 2) + (Skadis_Slot_Width / 2), -mounting_plate_thickness/2 ]) {
+                cylinder(h=mounting_plate_thickness / 5, r1=Skadis_Slot_Width / 1.25, r2=Skadis_Slot_Width / 2, center=true);
               }
-              translate([ x_offset + i * hole_spacing_x, (j * hole_spacing_y) + (Skadis_Slot_Height / 2) - (Skadis_Slot_Width / 2), -front_plate_thickness/2 ]) {
-                cylinder(h=front_plate_thickness / 5, r1=Skadis_Slot_Width / 1.25, r2=Skadis_Slot_Width / 2, center=true);
+              translate([ x_offset + i * hole_spacing_x, (j * hole_spacing_y) + (Skadis_Slot_Height / 2) - (Skadis_Slot_Width / 2), -mounting_plate_thickness/2 ]) {
+                cylinder(h=mounting_plate_thickness / 5, r1=Skadis_Slot_Width / 1.25, r2=Skadis_Slot_Width / 2, center=true);
               }
             }
           }
@@ -296,7 +296,7 @@ module build_structural_ribs() {
             // Only create rib if the position is within the actual plate height
             // Use same logic as the holes: show if it fits within bounds
             if (bar_y >= rib_thickness/2 && bar_y <= height - rib_thickness/2) {
-                translate([rib_start_x, bar_y - rib_thickness/2, front_plate_thickness]) {
+                translate([rib_start_x, bar_y - rib_thickness/2, mounting_plate_thickness]) {
                     chamfered_rib(usable_width, rib_thickness, rib_depth, chamfer_size);
                 }
             }
@@ -307,10 +307,10 @@ module build_structural_ribs() {
 //**************************************Helper Modules************************************//
 //***********************************Main Building Modules*********************************//
 //used to create Rack panel with mounting holes
-module build_front_panel(){
+module build_mounting_plate(){
     // Making the plate
-    translate([0, 0, front_plate_thickness/2])
-      cuboid([rack_width, true_rack_height, front_plate_thickness], rounding=4, edges=["Z"], $fn = 20);  
+    translate([0, 0, mounting_plate_thickness/2])
+      cuboid([rack_width, true_rack_height, mounting_plate_thickness], rounding=4, edges=["Z"], $fn = 20);  
 }
 
 // used to make the ports for holding keystone jacks. lets you put up to 10 jacks per group.
@@ -325,8 +325,8 @@ module build_keystone_jack_group(keystone_jack_group, side_offset, up_offset, nu
         translate([side_offset + i*(keystone_x_spacing), -up_offset + i*(keystone_y_spacing), 0]) 
         rotate([0,0,I_rotate]){// rotate jacks individually
           if(cut){
-            translate([0,0,front_plate_thickness/2 ])
-            cube([keystone_width, keystone_height, front_plate_thickness + 2 * tolerance], center=true);
+            translate([0,0,mounting_plate_thickness/2 ])
+            cube([keystone_width, keystone_height, mounting_plate_thickness + 2 * tolerance], center=true);
           }else{
             build_keystone();  
           }
@@ -367,8 +367,8 @@ module build_usb_sd(type, cut, yes_rotate, rows, columns, row_spacing, column_sp
         }
       }
     }else if(type < 5){// this case is used to cut a  window out of the plate for the build part.
-      translate([side_offset, -up_offset, front_plate_thickness/2])
-          cube([ total_width+(magin/2),total_height+(magin/2),front_plate_thickness+e*2],center=true);
+      translate([side_offset, -up_offset, mounting_plate_thickness/2])
+          cube([ total_width+(magin/2),total_height+(magin/2),mounting_plate_thickness+e*2],center=true);
     }
   }
 }
@@ -376,7 +376,7 @@ module build_usb_sd(type, cut, yes_rotate, rows, columns, row_spacing, column_sp
 // Makes a support structure to hold up the back end of a component mount.
 module build_mount_support(type, height, width, depth, fillet, sub_side_offset, sub_up_offset){
   if(type==1){
-    translate([sub_side_offset, -sub_up_offset+(height/2)-(true_rack_height/2), front_plate_thickness+(depth)/2])
+    translate([sub_side_offset, -sub_up_offset+(height/2)-(true_rack_height/2), mounting_plate_thickness+(depth)/2])
       cuboid([width, height, depth], rounding=-depth*fillet, edges=[BACK+BOTTOM], $fn = 40);
   }else if(type==2){
     translate([sub_side_offset, -sub_up_offset+(height/2)-(true_rack_height/2), -(depth)/2])
@@ -387,8 +387,8 @@ module build_mount_support(type, height, width, depth, fillet, sub_side_offset, 
 // Makes embossed texted
 module build_text(text_enabled, custom_text, deboss, text_size, text_font, text_side_offset, text_up_offset) {
   if(!deboss && text_enabled){  
-    translate([ text_side_offset, -text_up_offset, front_plate_thickness/2])rotate([180,0,0,])
-      linear_extrude(front_plate_thickness)
+    translate([ text_side_offset, -text_up_offset, mounting_plate_thickness/2])rotate([180,0,0,])
+      linear_extrude(mounting_plate_thickness)
         text(custom_text, size = text_size, font = text_font);
   }
 } 
@@ -428,8 +428,8 @@ module cut_rack_holes() {
                     partially_inside = (hole_y + slot_height/2 > 0 && hole_y - slot_height/2 < true_rack_height);
                     show_hole = fully_inside || (half_height_holes && partially_inside && !fully_inside);
                     if (show_hole) {
-                        translate([side_x, hole_y, front_plate_thickness/2]) {
-                            cuboid([slot_len, slot_height, front_plate_thickness + e*2],rounding=slot_height/2,edges=["Z"], $fn = 40);
+                        translate([side_x, hole_y, mounting_plate_thickness/2]) {
+                            cuboid([slot_len, slot_height, mounting_plate_thickness + e*2],rounding=slot_height/2,edges=["Z"], $fn = 40);
                         }
                     }
                 }
@@ -441,8 +441,8 @@ module cut_rack_holes() {
 // Make debossed texted
 module cut_text(text_enabled, custom_text, deboss, text_size, text_font, text_side_offset, text_up_offset) {
   if(deboss && text_enabled){  
-    translate([ text_side_offset, -text_up_offset, front_plate_thickness/2])rotate([180,0,0,])
-      linear_extrude(front_plate_thickness)
+    translate([ text_side_offset, -text_up_offset, mounting_plate_thickness/2])rotate([180,0,0,])
+      linear_extrude(mounting_plate_thickness)
         text(custom_text, size = text_size, font = text_font);
   }
 } 
@@ -450,18 +450,18 @@ module cut_text(text_enabled, custom_text, deboss, text_size, text_font, text_si
 // Switch cases for which type of vent of mounting holes to cutout.
 module cut_vents_or_holes(type, height, width, vent_size, vent_side_offset, vent_up_offset){
   if(type == 1){
-    translate([vent_side_offset, - vent_up_offset, front_plate_thickness/2]) 
+    translate([vent_side_offset, - vent_up_offset, mounting_plate_thickness/2]) 
       vertical_vents(height, width, vent_size);
   }
   if(type == 2){
-    translate([vent_side_offset, - vent_up_offset, front_plate_thickness/2]) 
+    translate([vent_side_offset, - vent_up_offset, mounting_plate_thickness/2]) 
       horizontial_vents(height, width, vent_size);
   }
   if(type == 3){
   
   }
   if(type == 4){
-    translate([vent_side_offset, - vent_up_offset, front_plate_thickness/2]){
+    translate([vent_side_offset, - vent_up_offset, mounting_plate_thickness/2]){
       ikea_holes(height, width);
       }
   }
@@ -474,7 +474,7 @@ module make_plate() {
     difference(){
       union() {
         difference(){// precuts for the builds
-          build_front_panel();
+          build_mounting_plate();
           build_usb_sd(holder1_type, cut=true, holder1_rotate, holder1_rows, holder1_columns, holder1_row_spacing, holder1_column_spacing, holder1_side_offset, holder1_up_offset);
           build_keystone_jack_group(keystones1,keystones1_side_offset,keystones1_up_offset,keystones1_num,
       keystones1_I_rotate,keystones1_spaceing, keystones1_vertical, true);
@@ -495,7 +495,7 @@ module make_plate() {
 
 if ($preview || preview) {
     rotate([-90,0,0])
-        translate([0,-true_rack_height/2, -front_plate_thickness/2])
+        translate([0,-true_rack_height/2, -mounting_plate_thickness/2])
             make_plate();
             
 } else {

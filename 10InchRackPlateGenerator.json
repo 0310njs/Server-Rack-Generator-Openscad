@@ -3,7 +3,6 @@
     "parameterSets": {
         "blank": {
             "Chamfer_Skadis_Slots": "true",
-            "front_plate_thickness": "3",
             "half_height_holes": "true",
             "holder1_column_spacing": "3",
             "holder1_columns": "5",
@@ -53,7 +52,6 @@
         },
         "testing": {
             "Chamfer_Skadis_Slots": "true",
-            "front_plate_thickness": "3",
             "half_height_holes": "true",
             "holder1_column_spacing": "3",
             "holder1_columns": "1",
