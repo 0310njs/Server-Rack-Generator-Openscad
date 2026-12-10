@@ -43,9 +43,7 @@ git clone https://github.com/0310njs/Server-Rack-Generator-Openscad/tree/Stans-B
 Thanks to everyone who has contributed to this project:
 
 <p align="left">
-<a href="https://github.com/spuder" title="spuder"><img src="https://avatars.githubusercontent.com/u/242382?v=4&s=64" width="64" height="64" alt="spuder" style="border-radius:50%" /></a>
 <a href="https://github.com/0310njs" title="0310njs"><img src="https://avatars.githubusercontent.com/u/239257553?v=4&s=64" width="64" height="64" alt="0310njs" style="border-radius:50%" /></a>
-<a href="https://github.com/phraktyl" title="phraktyl"><img src="https://avatars.githubusercontent.com/u/9029053?v=4&s=64" width="64" height="64" alt="phraktyl" style="border-radius:50%" /></a>
 </p>
 
 [See the full list of contributors →](https://github.com/0310njs/Server-Rack-Generator-Openscad/graphs/contributors)
