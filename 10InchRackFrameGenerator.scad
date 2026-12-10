@@ -54,7 +54,8 @@ hook_rounding=2;
 plate_width=17;
 frame_part_width=32;
 
-{//***********************************Helper Modules*********************************//
+//************************************End parameters********************************//
+{//***********************************Helper Modules********************************//
 // Makes mounting holes per the U size. "thickness" change to allow a long enough hole to cut the whole matterial. "slot" t/f control if the holes are round or slots.
 module cut_mount_holes(thickness,type,cut,change_rack_height) {
   rack_width = 254;
@@ -150,7 +151,7 @@ module build_hook(){
     xcyl(l=hook_width, d=hook_height+hook_rounding, rounding=hook_rounding);
 }
 }//***********************************Helper Modules*********************************//
-{//*******************************Rack Accessories Modules*************************//
+{//***********************************Rack Accessories Modules************************//
 module build_tsproot(){
   rack_height=rack_height > 1?1:rack_height;
   side_shift=rack_height % 1?-5:0;
@@ -241,7 +242,7 @@ module build_connector_plate_doubled(change_rack_height, hole_type){
     cuboid([plate_width/2, 3, front_plate_thickness], rounding=1, edges=["Z"]);
 }
 }//*******************************Rack Accessories Modules*************************//
-{//*******************************Rack Connection Parts Modules*************************//
+{//***********************************Rack Connection Parts Modules*******************//
 module build_hex_washer(){
   limit = 12;
   //makes two cubes with a connecting cube then cuts out bolt holes
@@ -348,7 +349,7 @@ module build_nut(convenience_nut){
     }
 }
 }//*******************************Rack Connection Parts Modules*************************//
-{//*******************************Rack Tool Modules*************************//
+{//***********************************Rack Tool Modules******************************//
 module build_driver_handle(){
 
 }
@@ -357,7 +358,7 @@ module build_driver_handle(){
 
 
 }//*******************************Rack Tool Modules*************************//
-{//*******************************Rack Frame Parts Modules*************************//
+{//***********************************Rack Frame Parts Modules***********************//
 module build_rack_feet(){
   feet_height=8;
   feet_length=40;
@@ -706,7 +707,7 @@ module display_rack(){
     build_rack_panel(1);
 }
 }//*******************************Rack Frame Parts Modules*************************//
-{//*******************************Switch Case Modules*************************//
+{//***********************************Final Building Modules**************************//
 module make_accessories(){
   if(accessories==1){
     build_tsproot();
@@ -769,7 +770,7 @@ module make_connection_parts(){
   }
 }
 }//*******************************Switch Case Modules*************************//
-{//*******************************Exacuted code*************************//
+{//***********************************Exacuted code********************************//
 if ($preview) {
   if(show_me==1){
     make_frame_parts();

@@ -146,8 +146,8 @@ keystone_height = 27.5;
 keystone_depth = 9.7;
 // epsilon for coplanar face fixes, fixes bug where some faces leave a thin sliver of material
 e=0.01; 
-//***********************************End parameters*********************************//
-//***********************************Helper Modules*********************************//
+//************************************End parameters********************************//
+{//***********************************Helper Modules********************************//
 {// General Modules
 // Makes a temp red rail on both sides of the mounting plate to show rec placement limit for component mounts.
 module guide_rails(){
@@ -495,9 +495,8 @@ module gpu_sheild_cutout(){
 }
 //######################################################################//
 }
-//**************************************Helper Modules************************************//
-//***********************************Main Building Modules*********************************//
-
+}//**************************************Helper Modules************************************//
+{//***********************************Main Building Modules***************************//
 {// Mounts
 //  Builds insert type mount.
 module insert_mount(component_width, component_height, component_depth, component_side_offset, component_up_offset, component_wire_holes, component_wire_diameter, air_holes, component_side_windows) {
@@ -606,8 +605,8 @@ module build_mount(component, component_width, component_height, component_depth
       }
     }
 }
-//***********************************Main Building Modules*********************************//
-//***********************************Final Building Modules*********************************//
+}//***********************************Main Building Modules*********************************//
+{//***********************************Final Building Modules***************************//
 // Main assembly - boolean structure
 module make_rack(){
   union(){
@@ -630,6 +629,8 @@ module make_rack(){
       guide_rails();
   }
 }
+}//***********************************Final Building Modules*********************************//
+{//***********************************Exacuted code*********************************//
 // Call the module
 if ($preview || preview) {
   rotate([-90,0,0])
@@ -648,4 +649,5 @@ if ($preview || preview) {
       //translate([-120, -25, 20])
         //cube([150, 100, 50]);
     }
+}
 }

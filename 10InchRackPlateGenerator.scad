@@ -119,7 +119,8 @@ rib_depth = 3.0;
 rib_spacing = 15.0; // Distance between ribs
 chamfer_size = 0.5; // Size of chamfer on rib edges
 
-//**************************************Helper Modules************************************//
+//************************************End parameters********************************//
+{//***********************************Helper Modules********************************//
 // Builds one keystonejack mounting hole.
 module build_keystone(){
     // This module makes one cuboid then cuts it with three more and one cut for the triangle.
@@ -304,8 +305,8 @@ module build_structural_ribs() {
     }
 }
 */
-//**************************************Helper Modules************************************//
-//***********************************Main Building Modules*********************************//
+}//**************************************Helper Modules************************************//
+{//***********************************Main Building Modules***************************//
 //used to create Rack panel with mounting holes
 module build_mounting_plate(){
     // Making the plate
@@ -467,6 +468,8 @@ module cut_vents_or_holes(type, height, width, vent_size, vent_side_offset, vent
   }
 }
 
+}//***********************************Main Building Modules*********************************//
+{//***********************************Final Building Modules***************************//
 // The main module for the plate generator
 module make_plate() {
 
@@ -491,8 +494,8 @@ module make_plate() {
       cut_vents_or_holes(vent1_type, vent1_height, vent1_width, vent1_size, vent1_side_offset, vent1_up_offset);      
     }
 }
-//***********************************Main Building Modules*********************************//
-
+}//***********************************Final Building Modules***************************//
+{//***********************************Exacuted code*********************************//
 if ($preview || preview) {
     rotate([-90,0,0])
         translate([0,-true_rack_height/2, -mounting_plate_thickness/2])
@@ -501,4 +504,5 @@ if ($preview || preview) {
 } else {
     // Full render with details
     make_plate();
+}
 }
