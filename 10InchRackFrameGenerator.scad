@@ -4,11 +4,14 @@ include <BOSL2/screws.scad>
 
 /* [What to generate Settings] */
 //Choose to generate a part of the frame or one of the many smaller parts call accessories.
-show_me=1; // [1: Rack Frame Parts, 2: Rack Accessories]
+show_me=1; // [1: Rack Frame Parts, 2: Rack Accessories, 3: Connection Parts]
 //Choose which part of the frame to generate
 rack_frame_part=7; // [1: Rack Feet, 2: Rack Rails, 3: Rack Handles, 4: Rack Panel, 5: Side Panel, 6: Top Plate, 7: Display Rack]
 //Choose which type of accessorie to generate
-accessories=1; // [1: Tsprout, 2: Claw, 3: Top Plate Holder, 4: Connection Parts]
+accessories=1; // [1: Tsprout, 2: Claw, 3: Top Plate Holder]
+//Choose which type of connection part to generate
+connection_part = 1; // [1: Connector Plate, 2: Hex Washer, 3: Bolt, 4: Print Ready Bolt, 5: Nut, 6: Convenience Nut]
+
 //Currentlly not full supported need more input from users of 6in racks.
 /* [General Rack Settings] */
 rack_width = 254.0; // [ 254.0:10 inch, 152.4:6 inch]
@@ -28,17 +31,12 @@ hex_spacing = 15;
 // controls the thickness of the frame around the  hex cutout.
 hex_bottom_frame = 10;  // [8:1:50]
 
-/* [Connection Parts]  */
-//Choose which type of connection part to generate
-connection_part = 1; // [1: Connector Plate, 2: Hex Washer, 3: Bolt, 4: Nut]
+/* [Connection Parts settings]  */
 //Choose to make the Connector Plate or Hex Washer double instead of single.
 doubled = false;
 //Choose to chamfer the corners of the hex washer
-hex_chamfered = false;
-//Choose to generate a bolt that is ready to be printed.
-print_ready_bolt = true;
-// convenience nut is used by inserting it in to back of the rails so you can screw the bolt right in.
-convenience_nut = true;
+hex_washer_chamfered = false;
+
 /* [Hidden] */
 height = 44.45 * rack_height;
 depth = 100 * rack_depth;
@@ -243,6 +241,8 @@ module connector_plate_doubled(change_rack_height, hole_type){
   translate([.25,-height/2+3/2,0])
     cuboid([plate_width/2, 3, front_plate_thickness], rounding=1, edges=["Z"]);
 }
+//*******************************Rack Accessories Modules*************************//
+//*******************************Rack Connection Parts Modules*************************//
 module hex_washer(){
   limit = 12;
   //makes two cubes with a connecting cube then cuts out bolt holes
@@ -262,7 +262,7 @@ module hex_washer(){
         cube([4, limit, 4], center = true);
       }
       //this part makes the double chamered
-      if(hex_chamfered){
+      if(hex_washer_chamfered){
         translate([-8.5-8,8.5,0])rotate([0,0,45])
           cube([limit,limit,limit],center=true);
         translate([8.5+8,8.5,0])rotate([0,0,45])
@@ -277,7 +277,7 @@ module hex_washer(){
         bolt_hole(false);
       }
       //this chamfers the single plate
-      if(hex_chamfered){
+      if(hex_washer_chamfered){
         translate([-8.5,8.5,0])rotate([0,0,45])
           cube([limit,limit,limit],center=true);
         translate([8.5,8.5,0])rotate([0,0,45])
@@ -330,7 +330,7 @@ module printed_bolt(){
       cube([11,55,10],center=true);
   }
 }
-module nut(){
+module nut(convenience_nut){
   nut_len=convenience_nut ? 5 : 20 ;
   nut_lead_in2=convenience_nut ? 5 : 10 ;
   nut_name="M6";
@@ -348,7 +348,7 @@ module nut(){
       }
     }
 }
-//*******************************Rack Accessories Modules*************************//
+//*******************************Rack Connection Parts Modules*************************//
 //*******************************Rack Frame Parts Modules*************************//
 module rack_feet(){
   feet_height=8;
@@ -751,26 +751,16 @@ module make_connection_parts(){
     hex_washer();
   }
   if(connection_part==3){
-    if(print_ready_bolt){
-      printed_bolt();
-    }else{
-      bolt();
-    }
+    bolt();
   }
   if(connection_part==4){
-    nut();
+    printed_bolt();
   }
   if(connection_part==5){
-    rack_height1 = 1;
-    height1 = rack_height1 * 44.45;
-    rack_height2 = 1.5;
-    height2 = rack_height2 * 44.45;
-      rotate([90,0,180])translate([0,height1/2+7+4,0])
-        rack_rails(rack_height1);
-      rotate([90,0,180])translate([0,(height2+14+8)/2+height1+14+8,0])
-        rack_rails(rack_height2);
-      //rotate([90,0,180])translate([0,height1+44.45/2,0])
-          //connector_plate_doubled(1, 2); 
+    nut(false);
+  }
+  if(connection_part==6){
+    nut(true);
   }
 }
 //*******************************Switch Case Modules*************************//
@@ -782,6 +772,9 @@ if ($preview) {
   if(show_me==2){
     make_accessories();
   }
+  if(show_me==3){
+    make_connection_parts();
+  }
 }
  else {
   if(show_me==1){
@@ -789,5 +782,8 @@ if ($preview) {
   }
   if(show_me==2){
     make_accessories();
+  }
+  if(show_me==3){
+    make_connection_parts();
   }
 }

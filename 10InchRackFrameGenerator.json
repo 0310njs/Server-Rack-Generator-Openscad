@@ -4,21 +4,18 @@
         "test": {
             "accessories": "1",
             "air_holes": "true",
-            "connection_part": "1",
-            "convenience_nut": "true",
+            "connection_part": "6",
             "doubled": "false",
             "front_plate_thickness": "3",
             "half_height_holes": "true",
             "hex_bottom_frame": "10",
-            "hex_chamfered": "false",
             "hex_spacing": "15",
             "hex_strut": "4",
-            "print_ready_bolt": "true",
             "rack_depth": "1",
             "rack_frame_part": "7",
-            "rack_height": "0.5",
-            "rack_width": "152.40000000000001",
-            "show_me": "1"
+            "rack_height": "1",
+            "rack_width": "254",
+            "show_me": "3"
         }
     }
 }
