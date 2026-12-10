@@ -13,9 +13,9 @@
             "hex_strut": "4",
             "rack_depth": "1",
             "rack_frame_part": "7",
-            "rack_height": "1",
-            "rack_width": "254",
-            "show_me": "3"
+            "rack_height": "0.5",
+            "rack_width": "152.40000000000001",
+            "show_me": "1"
         }
     }
 }

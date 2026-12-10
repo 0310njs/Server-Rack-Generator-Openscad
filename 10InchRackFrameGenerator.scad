@@ -52,12 +52,11 @@ hook_rounding=2;
 
 // used for makeing the front panel and alot of translate command in Accessories Modules
 plate_width=17;
-
 frame_part_width=32;
-//***********************************Helper Modules*********************************//
 
+{//***********************************Helper Modules*********************************//
 // Makes mounting holes per the U size. "thickness" change to allow a long enough hole to cut the whole matterial. "slot" t/f control if the holes are round or slots.
-module mount_holes(thickness,type,cut,change_rack_height) {
+module cut_mount_holes(thickness,type,cut,change_rack_height) {
   rack_width = 254;
   rack_height = change_rack_height;
   height = rack_height * 44.45;
@@ -102,7 +101,7 @@ module mount_holes(thickness,type,cut,change_rack_height) {
             }
             if(type == 3){
               translate([-side_x, 0, 0])
-                bolt_hole(cut);
+                build_cut_bolt_hole(cut);
             }
           }
         }
@@ -111,17 +110,17 @@ module mount_holes(thickness,type,cut,change_rack_height) {
   }
 }
 // Module used to make the mounting points with holes the will line up with the U size on the rack.
-module connector_plate(change_rack_height, hole_type){ 
+module build_connector_plate(change_rack_height, hole_type){ 
   rack_height = change_rack_height;
   height = rack_height * 44.45;
   difference(){
     cuboid([plate_width, height, front_plate_thickness], rounding=4, edges=["Z"]); 
     translate([-plate_width/2, -height/2, 0])
-      mount_holes(front_plate_thickness,hole_type,true,rack_height); 
+      cut_mount_holes(front_plate_thickness,hole_type,true,rack_height); 
   }
 }
 // if cut is true bolt holt will make a bolt shape used with diffrence() to make a cut for the hole else it will make a whole bolt hole  15mmx15mmx6mm.
-module bolt_hole(cut){
+module build_cut_bolt_hole(cut){
   difference(){
     if(!cut){
       translate([0,0,1])
@@ -136,11 +135,11 @@ module bolt_hole(cut){
     }
   }
 }
-module rail_connection_bump(){
+module build_rail_connection_bump(){
   prismoid(size1=[8,8], size2=[4,4], h=3);
 }
 // Module used to make the tsproot and the claw
-module hook(){
+module build_hook(){
   alignment_offset=2;
   
   translate([0,0,hook_length/2])  //hook body
@@ -150,17 +149,17 @@ module hook(){
   translate([0,alignment_offset/2,hook_length-alignment_offset])  // hook bend
     xcyl(l=hook_width, d=hook_height+hook_rounding, rounding=hook_rounding);
 }
-//***********************************Helper Modules*********************************//
-//*******************************Rack Accessories Modules*************************//
-module tsproot(){
+}//***********************************Helper Modules*********************************//
+{//*******************************Rack Accessories Modules*************************//
+module build_tsproot(){
   rack_height=rack_height > 1?1:rack_height;
   side_shift=rack_height % 1?-5:0;
   translate([0,0,plate_width/2])rotate([0,90,0]){
-    connector_plate(rack_height, 2);
+    build_connector_plate(rack_height, 2);
     translate([(hook_width/4)+(hook_rounding/2),side_shift,-front_plate_thickness/2]){
-      hook();
+      build_hook();
       rotate([0,0,180])
-        hook();
+        build_hook();
     }
     translate([0,side_shift,0])
       cuboid([10.5, 7.5, front_plate_thickness],rounding=7.5/2,edges=["Z"]);
@@ -170,16 +169,16 @@ module tsproot(){
     }
   }
 }
-module claw(){
+module build_claw(){
   translate([0,0,plate_width/2])rotate([0,90,0]){
-    connector_plate(rack_height, 2);
+    build_connector_plate(rack_height, 2);
     translate([(hook_width/4)+(hook_rounding/2),0,-front_plate_thickness/2]){
         if(rack_height != .5){
           translate([0,height/2-hook_height/2,0])rotate([0,0,180])
-            hook(); 
+            build_hook(); 
         }
         translate([0,-height/2+hook_height/2,0])
-          hook();
+          build_hook();
     }
     if(rack_height != .5){
       translate([0,height/2-6.3,0])
@@ -193,14 +192,14 @@ module claw(){
     }
   }
 }
-module top_plate_holder(){
+module build_top_plate_holder(){
     
   bridge_len=54;
   bolt_plate_width=20;
   bolt_plate_length=50;
   height = 44.45;
   
-  connector_plate(1, 2);
+  build_connector_plate(1, 2);
   translate([-(-plate_width+bridge_len)/2,-height/2-6,0])//bridge piece
           cuboid([bridge_len, 10, front_plate_thickness],rounding=1,edges=["Z"]);
   translate([0,-height/2,0])// connector between bridge and front panel
@@ -220,20 +219,20 @@ module top_plate_holder(){
       }
     }
     translate([-bridge_len+bolt_plate_width-1.5,-height/2-front_plate_thickness+1,20])rotate([90,0,180]){  //the cuts for the bolt holes
-      bolt_hole(true);
+      build_cut_bolt_hole(true);
       translate([0,20,0])
-        bolt_hole(true);
+        build_cut_bolt_hole(true);
     }
   }
 }
-module connector_plate_doubled(change_rack_height, hole_type){
+module build_connector_plate_doubled(change_rack_height, hole_type){
   rack_height = change_rack_height;
   height = rack_height * 44.45;
   //Make the plates with holes next to each other
   translate([-plate_width/2+1,0,0])
-    connector_plate(rack_height,hole_type);
+    build_connector_plate(rack_height,hole_type);
   translate([plate_width/2-1,0,0])
-    connector_plate(rack_height,hole_type);
+    build_connector_plate(rack_height,hole_type);
   //Cover the gap at the top
   translate([.25,height/2-3/2,0])
     cuboid([plate_width/2, 3, front_plate_thickness], rounding=1, edges=["Z"]);
@@ -241,9 +240,9 @@ module connector_plate_doubled(change_rack_height, hole_type){
   translate([.25,-height/2+3/2,0])
     cuboid([plate_width/2, 3, front_plate_thickness], rounding=1, edges=["Z"]);
 }
-//*******************************Rack Accessories Modules*************************//
-//*******************************Rack Connection Parts Modules*************************//
-module hex_washer(){
+}//*******************************Rack Accessories Modules*************************//
+{//*******************************Rack Connection Parts Modules*************************//
+module build_hex_washer(){
   limit = 12;
   //makes two cubes with a connecting cube then cuts out bolt holes
   if(doubled){
@@ -252,12 +251,12 @@ module hex_washer(){
         translate([8,0,0])
           intersection(){
             cube([limit,limit,limit],center=true);
-            bolt_hole(false);
+            build_cut_bolt_hole(false);
           }
         translate([-8,0,0])
           intersection(){
             cube([limit,limit,limit],center=true);
-            bolt_hole(false);
+            build_cut_bolt_hole(false);
           }
         cube([4, limit, 4], center = true);
       }
@@ -274,7 +273,7 @@ module hex_washer(){
       intersection(){
         //makes a single hex plate
         cube([limit,limit,limit],center=true);
-        bolt_hole(false);
+        build_cut_bolt_hole(false);
       }
       //this chamfers the single plate
       if(hex_washer_chamfered){
@@ -286,7 +285,7 @@ module hex_washer(){
     }
   }
 }
-module bolt(){
+module build_bolt(){
   bolt_len=25.3;
   head_len=5.4;
   head_len_ext=head_len-4;
@@ -316,21 +315,21 @@ module bolt(){
       }
     }
 }
-module printed_bolt(){
+module build_printed_bolt(){
   //make two bolts connect them with a cube then cut in half long ways
   difference(){
     union(){
       translate([0,.25,0])
-        bolt();
+        build_bolt();
       translate([0,-.25,0])rotate([0,180,180])
-        bolt();
+        build_bolt();
       cube([9.5,5,.8],center=true);
     }
     translate([0,0,-10/2])
       cube([11,55,10],center=true);
   }
 }
-module nut(convenience_nut){
+module build_nut(convenience_nut){
   nut_len=convenience_nut ? 5 : 20 ;
   nut_lead_in2=convenience_nut ? 5 : 10 ;
   nut_name="M6";
@@ -348,9 +347,18 @@ module nut(convenience_nut){
       }
     }
 }
-//*******************************Rack Connection Parts Modules*************************//
-//*******************************Rack Frame Parts Modules*************************//
-module rack_feet(){
+}//*******************************Rack Connection Parts Modules*************************//
+{//*******************************Rack Tool Modules*************************//
+module build_driver_handle(){
+
+}
+
+
+
+
+}//*******************************Rack Tool Modules*************************//
+{//*******************************Rack Frame Parts Modules*************************//
+module build_rack_feet(){
   feet_height=8;
   feet_length=40;
   
@@ -372,13 +380,13 @@ module rack_feet(){
           cube([frame_part_width, 16, 17],center = true);
         // Rail connection point bumps
         translate([8,depth/2-15/2,feet_height/2+17])
-          rail_connection_bump();
+          build_rail_connection_bump();
         translate([-8,depth/2-15/2,feet_height/2+17])
-          rail_connection_bump();
+          build_rail_connection_bump();
         translate([8,-depth/2+15/2,feet_height/2+17])
-          rail_connection_bump();
+          build_rail_connection_bump();
         translate([-8,-depth/2+15/2,feet_height/2+17])
-          rail_connection_bump();
+          build_rail_connection_bump();
       }
       //Cutouts for bolt holes
       translate([0,depth/2-feet_length/2,feet_height/2+3]) 
@@ -387,27 +395,27 @@ module rack_feet(){
         cube([frame_part_width-3,35,15],center = true);
       //Bolt Hole cuts
       translate([8,-depth/2+2,feet_height/2+17-15.5])rotate([-90,0,0])
-        bolt_hole(true);
+        build_cut_bolt_hole(true);
       translate([-8,-depth/2+2,feet_height/2+17-15.5])rotate([-90,0,0])
-        bolt_hole(true);
+        build_cut_bolt_hole(true);
       translate([8,depth/2-2,feet_height/2+17-15.5])rotate([90,0,0])
-        bolt_hole(true);
+        build_cut_bolt_hole(true);
       translate([-8,depth/2-2,feet_height/2+17-15.5])rotate([90,0,0]) 
-        bolt_hole(true);
+        build_cut_bolt_hole(true);
         
     }
     //Bolt Hole Mounts
     translate([8,-depth/2+2,feet_height/2+17-15.5])rotate([-90,0,0]) 
-      bolt_hole();
+      build_cut_bolt_hole(false);
     translate([-8,-depth/2+2,feet_height/2+17-15.5])rotate([-90,0,0])
-      bolt_hole();
+      build_cut_bolt_hole(false);
     translate([8,depth/2-2,feet_height/2+17-15.5])rotate([90,0,0])
-      bolt_hole();
+      build_cut_bolt_hole(false);
     translate([-8,depth/2-2,feet_height/2+17-15.5])rotate([90,0,0]) 
-      bolt_hole();
+      build_cut_bolt_hole(false);
   }
 }
-module rack_rails(change_rack_height){
+module build_rack_rails(change_rack_height){
   //used for manual height adjustment.
   rack_height = change_rack_height;
   height = rack_height *  44.45;
@@ -425,15 +433,15 @@ module rack_rails(change_rack_height){
         cube([frame_part_width,height+half_U_len_add+U_len_add*2,6],center = true);
       //Bolt Hole Cuts
       translate([8,-height/2-offset_half-half_U_len_add/2,4/2])
-        mount_holes(6, 3, true, rack_height);
+        cut_mount_holes(6, 3, true, rack_height);
       translate([-8,-height/2-offset_half-half_U_len_add/2,4/2])
-        mount_holes(6, 3, true, rack_height);
+        cut_mount_holes(6, 3, true, rack_height);
       //Extra mounting holes for half U variants.
       if(rack_height % 1 == 0.5){
         translate([-8,height/2-4.7631,4/2])
-          bolt_hole(true);
+          build_cut_bolt_hole(true);
         translate([8,height/2-4.7631,4/2])
-          bolt_hole(true);
+          build_cut_bolt_hole(true);
       }
     }
     difference(){
@@ -445,19 +453,19 @@ module rack_rails(change_rack_height){
           cube([frame_part_width,7,16], center = true);
         // Rail connection point bumps
         translate([8,height/2+7+half_U_len_add/2+U_len_add-e,16/2])rotate([-90,0,0])
-          rail_connection_bump();
+          build_rail_connection_bump();
         translate([-8,height/2+7+half_U_len_add/2+U_len_add-e,16/2])rotate([-90,0,0])
-        rail_connection_bump();
+        build_rail_connection_bump();
       } 
       // Rail connection point bumps
       translate([8,-height/2-7-half_U_len_add/2-U_len_add-e,16/2])rotate([-90,0,0])
-        rail_connection_bump();
+        build_rail_connection_bump();
       translate([-8,-height/2-7-half_U_len_add/2-U_len_add-e,16/2])rotate([-90,0,0])
-        rail_connection_bump();
+        build_rail_connection_bump();
     }
   }
 }
-module rack_handles(){
+module build_rack_handles(){
   Mounting_height=10;
   Handle_height=45;
   
@@ -490,13 +498,13 @@ module rack_handles(){
         wedge([depth+e*2,Handle_height/2,Handle_height+e],center = true);
       // Rail connection point bumps
       translate([8,depth/2-15/2,-Mounting_height/2-23/2-3/2-e])
-        rail_connection_bump();
+        build_rail_connection_bump();
       translate([-8,depth/2-15/2,-Mounting_height/2-23/2-3/2-e])
-        rail_connection_bump();
+        build_rail_connection_bump();
       translate([8,-depth/2+15/2,-Mounting_height/2-23/2-3/2-e])
-        rail_connection_bump();
+        build_rail_connection_bump();
       translate([-8,-depth/2+15/2,-Mounting_height/2-23/2-3/2-e])
-        rail_connection_bump();
+        build_rail_connection_bump();
       //Bolt Hole cutouts
       translate([0,depth/2-40/2,-Mounting_height/2]) 
         cube([frame_part_width-3,35,15],center = true);
@@ -504,26 +512,26 @@ module rack_handles(){
         cube([frame_part_width-3,35,15],center = true);
       //Bolt Hole cuts
       translate([8,-depth/2+2,-Mounting_height/2+17-15.5])rotate([-90,0,0])
-        bolt_hole(true);
+        build_cut_bolt_hole(true);
       translate([-8,-depth/2+2,-Mounting_height/2+17-15.5])rotate([-90,0,0])
-        bolt_hole(true);
+        build_cut_bolt_hole(true);
       translate([8,depth/2-2,-Mounting_height/2+17-15.5])rotate([90,0,0])
-        bolt_hole(true);
+        build_cut_bolt_hole(true);
       translate([-8,depth/2-2,-Mounting_height/2+17-15.5])rotate([90,0,0]) 
-        bolt_hole(true);
+        build_cut_bolt_hole(true);
     }
     //Bolt Hole Mounts
     translate([8,-depth/2+2,-Mounting_height/2+17-15.5])rotate([-90,0,0]) 
-      bolt_hole();
+      build_cut_bolt_hole(false);
     translate([-8,-depth/2+2,-Mounting_height/2+17-15.5])rotate([-90,0,0])
-      bolt_hole();
+      build_cut_bolt_hole(false);
     translate([8,depth/2-2,-Mounting_height/2+17-15.5])rotate([90,0,0])
-      bolt_hole();
+      build_cut_bolt_hole(false);
     translate([-8,depth/2-2,-Mounting_height/2+17-15.5])rotate([90,0,0]) 
-      bolt_hole();
+      build_cut_bolt_hole(false);
   }
 }
-module top_plate(){
+module build_top_plate(){
   plate_width=rack_width == 254 ? 220 : 117;
   plate_depth=depth+7;
   
@@ -576,7 +584,7 @@ module top_plate(){
     }
   }
 }
-module side_panel(change_rack_height){
+module build_side_panel(change_rack_height){
   rack_height = change_rack_height;
   height = rack_height *  44.45;
   difference(){
@@ -595,16 +603,16 @@ module side_panel(change_rack_height){
     translate([-height/2,-depth/2+18/2,4/2])rotate([0,0,-90])
       for (i=[12:mount_spaceing:depth]){
         translate([-i,0,0])
-          mount_holes(4, 1, true, rack_height);
+          cut_mount_holes(4, 1, true, rack_height);
       }
     // Rack mount holes
     translate([-height/2,-depth/2-4/2,4/2])rotate([0,-90,-90])
-      mount_holes(4, 2, true, rack_height);
+      cut_mount_holes(4, 2, true, rack_height);
     translate([-height/2,depth/2+4/2,4/2])rotate([0,-90,-90])
-      mount_holes(4, 2, true, rack_height);
+      cut_mount_holes(4, 2, true, rack_height);
   }
 }
-module rack_panel(change_rack_height){
+module build_rack_panel(change_rack_height){
   rack_height = change_rack_height;
   height = rack_height *  44.45;
   difference(){
@@ -623,13 +631,13 @@ module rack_panel(change_rack_height){
     translate([-height/2,-(rack_width-30)/2+18/2,4/2])rotate([0,0,-90])
       for (i=[6.5:16:(rack_width-30)]){
         translate([-i,0,0])
-            mount_holes(4, 1, true, rack_height);
+            cut_mount_holes(4, 1, true, rack_height);
       }
     // Rack mount holes
     translate([-height/2,-(rack_width-30)/2+1,4/2])rotate([0,0,-90])
-      mount_holes(4, 2, true, rack_height);
+      cut_mount_holes(4, 2, true, rack_height);
     translate([-height/2,(rack_width-30)/2-1,4/2])rotate([0,180,-90])
-      mount_holes(4, 2, true, rack_height);
+      cut_mount_holes(4, 2, true, rack_height);
   }
 }
 module display_rack(){
@@ -640,100 +648,97 @@ module display_rack(){
   top_bottom_height=rack_height+1.5;
   //the bottom  
   translate([rack_width/2,0,0])
-    rack_feet();
+    build_rack_feet();
   translate([-rack_width/2,0,0])
-    rack_feet();
+    build_rack_feet();
   //the middle
   rotate([90,0,0])translate([0,height/2+half_U_offset,0]){
     translate([-rack_width/2,29,-depth/2])
-      rack_rails(rack_height);
+      build_rack_rails(rack_height);
     translate([rack_width/2,29,-depth/2])
-      rack_rails(rack_height);
+      build_rack_rails(rack_height);
   }
   rotate([90,0,180])translate([0,height/2+half_U_offset,0]){
     translate([-rack_width/2,29,-depth/2])
-      rack_rails(rack_height);
+      build_rack_rails(rack_height);
     translate([rack_width/2,29,-depth/2])
-      rack_rails(rack_height);
+      build_rack_rails(rack_height);
   }
   //the top
   translate([rack_width/2,0,33+height+(half_U_offset*2)])
-    rack_handles();
+    build_rack_handles();
   translate([-rack_width/2,0,33+height+(half_U_offset*2)])rotate([0,0,180])
-    rack_handles();
+    build_rack_handles();
   //the top plate and holders
   translate([0,0,front_plate_thickness/2+height+65+(half_U_offset)])
-    top_plate();
+    build_top_plate();
   translate([rack_width/2+8,-depth/2-front_plate_thickness/2,front_plate_thickness/2+29+height+(half_U_offset*2)+1.5])rotate([-90,0,0]){
-    top_plate_holder();
+    build_top_plate_holder();
     translate([-rack_width-16,0,0])mirror([1,0,0])
-      top_plate_holder();
+      build_top_plate_holder();
   }
   translate([-rack_width/2-8,depth/2+front_plate_thickness/2,front_plate_thickness/2+29+height+(half_U_offset*2)+1.5])rotate([-90,0,180]){
-    top_plate_holder();
+    build_top_plate_holder();
     translate([-rack_width-16,0,0])mirror([1,0,0])
-      top_plate_holder();
+      build_top_plate_holder();
   }
   //connection parts
   rotate([90,0,0])translate([0,44.45/2,0]){
     translate([-rack_width/2,3,depth/2+front_plate_thickness/2])
-      connector_plate_doubled(1, 2);
+      build_connector_plate_doubled(1, 2);
     translate([rack_width/2,3,depth/2+front_plate_thickness/2])
-      connector_plate_doubled(1, 2);
+      build_connector_plate_doubled(1, 2);
     translate([rack_width/2+8,3,-depth/2-front_plate_thickness/2])
-      connector_plate(1, 2);
+      build_connector_plate(1, 2);
     translate([-rack_width/2-8,3,-depth/2-front_plate_thickness/2])
-      connector_plate(1, 2);
+      build_connector_plate(1, 2);
   }
   //side and back panels
   if(rack_height > 1 && rack_height != 2){
     translate([rack_width/2+16+3,0,-((1*44.45)/2)+((top_bottom_height-1)*44.45)+(half_U_offset2)])rotate([0,90,180])
-      side_panel(1);
+      build_side_panel(1);
     translate([-rack_width/2-16-3,0,-((1*44.45)/2)+((top_bottom_height-1)*44.45)+(half_U_offset2)])rotate([0,90,0])
-      side_panel(1);
+      build_side_panel(1);
   }
   translate([0,depth/2,-((1*44.45)/2)+((top_bottom_height)*44.45)+(half_U_offset3)])rotate([0,90,90])
-    rack_panel(1);
+    build_rack_panel(1);
   translate([0,depth/2,((1*44.45)/2)+3])rotate([0,90,90])
-    rack_panel(1);
+    build_rack_panel(1);
 }
-//*******************************Rack Frame Parts Modules*************************//
-//*******************************Switch Case Modules*************************//
+}//*******************************Rack Frame Parts Modules*************************//
+{//*******************************Switch Case Modules*************************//
 module make_accessories(){
   if(accessories==1){
-    tsproot();
+    build_tsproot();
   }
   if(accessories==2){
-    claw();
+    build_claw();
   }
   if(accessories==3){
     translate([-20,0,0])
-      top_plate_holder();
+      build_top_plate_holder();
     translate([20,0,0])mirror([1,0,0])
-      top_plate_holder();
+      build_top_plate_holder();
   }
-  if(accessories==4){
-    make_connection_parts();
-  } 
 }
 module make_frame_parts(){
   if(rack_frame_part==1){
-    rack_feet();
+    build_rack_feet();
   }
   if(rack_frame_part==2){
-    rack_rails(rack_height);
+    build_rack_rails(rack_height);
   }
   if(rack_frame_part==3){
-    rack_handles();
+    build_rack_handles();
   }
   if(rack_frame_part==4){
-    rack_panel(rack_height);
+    build_rack_panel(rack_height);
   }    
   if(rack_frame_part==5){
-    side_panel(rack_height);
+    build_side_panel(rack_height);
   }
   if(rack_frame_part==6){
-    top_plate();
+    build_top_plate();
   }
   if(rack_frame_part==7){
     display_rack();
@@ -742,29 +747,29 @@ module make_frame_parts(){
 module make_connection_parts(){
   if(connection_part==1){
     if(doubled){
-      connector_plate_doubled(rack_height, 2);
+      build_connector_plate_doubled(rack_height, 2);
     }else{
-      connector_plate(rack_height, 2);
+      build_connector_plate(rack_height, 2);
     }
   }
   if(connection_part==2){
-    hex_washer();
+    build_hex_washer();
   }
   if(connection_part==3){
-    bolt();
+    build_bolt();
   }
   if(connection_part==4){
-    printed_bolt();
+    build_printed_bolt();
   }
   if(connection_part==5){
-    nut(false);
+    build_nut(false);
   }
   if(connection_part==6){
-    nut(true);
+    build_nut(true);
   }
 }
-//*******************************Switch Case Modules*************************//
-//*******************************Exacuted code*************************//
+}//*******************************Switch Case Modules*************************//
+{//*******************************Exacuted code*************************//
 if ($preview) {
   if(show_me==1){
     make_frame_parts();
@@ -786,4 +791,5 @@ if ($preview) {
   if(show_me==3){
     make_connection_parts();
   }
+}
 }
