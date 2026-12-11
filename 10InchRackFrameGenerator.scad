@@ -4,15 +4,16 @@ include <BOSL2/screws.scad>
 
 /* [What to generate Settings] */
 //Choose to generate a part of the frame or one of the many smaller parts call accessories.
-show_me=1; // [1: Rack Frame Parts, 2: Rack Accessories, 3: Connection Parts]
+show_me=1; // [1: Rack Frame Parts, 2: Rack Accessories, 3: Connection Parts, 4: Tools]
 //Choose which part of the frame to generate
 rack_frame_part=7; // [1: Rack Feet, 2: Rack Rails, 3: Rack Handles, 4: Rack Panel, 5: Side Panel, 6: Top Plate, 7: Display Rack]
 //Choose which type of accessorie to generate
 accessories=1; // [1: Tsprout, 2: Claw, 3: Top Plate Holder]
 //Choose which type of connection part to generate
 connection_part = 1; // [1: Connector Plate, 2: Hex Washer, 3: Bolt, 4: Print Ready Bolt, 5: Nut, 6: Convenience Nut]
-
-//Currentlly not full supported need more input from users of 6in racks.
+//Choose which type of connection part to generate
+tools = 1; // [1: Driver Handle, 2: Nut Driver, 3: Nut insert Driver]
+//============================================================================================
 /* [General Rack Settings] */
 rack_width = 254.0; // [ 254.0:10 inch, 152.4:6 inch]
 // Height of the rack in U units, can be a fraction for partial U (e.g. 1.5 for 1U plus half of the next U)
@@ -21,7 +22,7 @@ rack_depth = 2; // [1: Half Depth, 2: Full Depth]
 // Thickness of the front panel (the flat face plate).
 front_plate_thickness = 3.0;
 half_height_holes = true; // [true:Show partial holes at edges, false:Hide partial holes]
-
+//============================================================================================
 /* [Top plate settings] */
 // Adds hexagon air cutouts to reduce material and improve cooling.
 air_holes = true; // [true:Show air holes, false:Hide air holes]
@@ -30,13 +31,18 @@ hex_strut = 4; // [1:1:14]
 hex_spacing = 15;
 // controls the thickness of the frame around the  hex cutout.
 hex_bottom_frame = 10;  // [8:1:50]
-
-/* [Connection Parts settings]  */
+//============================================================================================
+/* [Connection Parts settings] */
 //Choose to make the Connector Plate or Hex Washer double instead of single.
 doubled = false;
 //Choose to chamfer the corners of the hex washer
 hex_washer_chamfered = false;
+//============================================================================================
+/* [Tool settings] */
+//Choose to make the Connector Plate or Hex Washer double instead of single.
+handle_tex_type = "trunc_ribs";// [trunc_ribs, trunc_diamonds, trunc_pyramids, dots, bricks_vnf, pyramids, diamonds]
 
+//============================================================================================
 /* [Hidden] */
 height = 44.45 * rack_height;
 depth = 100 * rack_depth;
@@ -331,7 +337,7 @@ module build_printed_bolt(){
   }
 }
 module build_nut(convenience_nut){
-  nut_len=convenience_nut ? 5 : 20 ;
+  nut_len=convenience_nut ? 10 : 20 ;
   nut_lead_in2=convenience_nut ? 5 : 10 ;
   nut_name="M6";
   shaft_d=6.2;
@@ -350,14 +356,35 @@ module build_nut(convenience_nut){
 }
 }//*******************************Rack Connection Parts Modules*************************//
 {//***********************************Rack Tool Modules******************************//
-module build_driver_handle(){
 
+module build_driver_handle(){
+  handle_length = 60;
+  handle_diameter = 20;
+  drive_size = 6.30;
+union(){
+  difference(){
+    union(){
+      cyl(l=handle_length, d=handle_diameter, chamfer2=2,rounding1=3, texture=handle_tex_type, tex_size=[5,5], tex_taper=0.1);// handle
+      translate([0,0,handle_length/2])
+        cube([9,9,1], center = true);// flat top of handle
+      translate([0,0,handle_length/2+9/2])// drive head
+        cuboid([drive_size, drive_size, 8],rounding=1,edges=[TOP,FRONT+LEFT,FRONT+RIGHT,BACK+LEFT,BACK+RIGHT]);
+    }
+    translate([0,-3/2-1,handle_length/2+8/2])
+      sphere(d=3.5); // cutout for ballbearing
+  }
+    translate([0,-3/2-1,handle_length/2+8/2])
+      sphere(d=2.8);// ball of ballbearing
+    translate([0,-2.5,handle_length/2+8/2])
+      cube([2,.3,5], center = true);// spring for ball
+  }
 }
 
+module build_nut_driver(){
+ 
+}
 
-
-
-}//*******************************Rack Tool Modules*************************//
+}//***********************************Rack Tool Modules*****************************//
 {//***********************************Rack Frame Parts Modules***********************//
 module build_rack_feet(){
   feet_height=8;
@@ -769,6 +796,20 @@ module make_connection_parts(){
     build_nut(true);
   }
 }
+module make_tools(){
+  if(tools==1){
+   build_driver_handle();
+  }
+  if(tools==2){
+    
+  }
+  if(tools==3){
+    
+  }
+ 
+}
+
+
 }//*******************************Switch Case Modules*************************//
 {//***********************************Exacuted code********************************//
 if ($preview) {
@@ -781,6 +822,9 @@ if ($preview) {
   if(show_me==3){
     make_connection_parts();
   }
+  if(show_me==4){
+    make_tools();
+  }
 }
  else {
   if(show_me==1){
@@ -791,6 +835,9 @@ if ($preview) {
   }
   if(show_me==3){
     make_connection_parts();
+  }
+  if(show_me==4){
+    make_tools();
   }
 }
 }
