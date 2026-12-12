@@ -358,9 +358,10 @@ module build_nut(convenience_nut){
 {//***********************************Rack Tool Modules******************************//
 
 module build_driver_handle(){
-  handle_length = 60;
-  handle_diameter = 20;
+  handle_length = 90;
+  handle_diameter = 30;
   drive_size = 6.30;
+  
 union(){
   difference(){
     union(){
@@ -381,7 +382,34 @@ union(){
 }
 
 module build_nut_driver(){
- 
+  drive_shaft_length = 60;
+  drive_shaft_diameter = 10;
+  drive_insert_size = 13;
+  drive_socket_length = 15;
+  drive_socket_diameter = 15;
+  drive_size = 6.4;
+  
+  union(){
+    cyl(l=drive_shaft_length, d=drive_shaft_diameter, rounding1=-1, rounding2=(drive_shaft_diameter-drive_socket_diameter)/2+.5);//shaft
+    
+    difference(){//drive 1/4" insert
+      translate([0,0,-drive_shaft_length/2-drive_insert_size/2])
+        cyl(l=drive_insert_size, d=drive_insert_size, rounding=.5);
+      translate([0,0,-drive_shaft_length/2-drive_insert_size+4-e])
+        cuboid([drive_size, drive_size, 8],rounding=1,edges=[TOP,FRONT+LEFT,FRONT+RIGHT,BACK+LEFT,BACK+RIGHT]);//drive insert cutout
+      translate([0,0,-drive_shaft_length/2-drive_insert_size+4-e])rotate([0,0,45])
+        cuboid([drive_size, drive_size, 2.8],rounding=1);//ball bearing divate
+      translate([0,0,-drive_shaft_length/2-drive_insert_size+2-e])rotate([0,0,45])
+        cuboid([drive_size-.5, drive_size-.5, 5],rounding=1);// ball bearing slot to divate
+    }
+    
+    difference(){//hex socket
+      translate([0,0,drive_shaft_length/2+drive_socket_length/2])
+        cyl(l=drive_socket_length, d=drive_socket_diameter, rounding=.5);
+      translate([0,0,drive_shaft_length/2+drive_socket_length/2+e])
+        cyl(l=drive_socket_length, d=11.7, $fn=6);//hex cutout
+    }
+  }
 }
 
 }//***********************************Rack Tool Modules*****************************//
@@ -798,10 +826,10 @@ module make_connection_parts(){
 }
 module make_tools(){
   if(tools==1){
-   build_driver_handle();
+    build_driver_handle();
   }
   if(tools==2){
-    
+    build_nut_driver();
   }
   if(tools==3){
     
