@@ -360,7 +360,7 @@ module build_nut(convenience_nut){
 module build_driver_handle(){
   handle_length = 90;
   handle_diameter = 30;
-  drive_size = 6.30;
+  drive_size = 6.27;
   
 union(){
   difference(){
@@ -387,7 +387,7 @@ module build_nut_driver(){
   drive_insert_size = 13;
   drive_socket_length = 15;
   drive_socket_diameter = 15;
-  drive_size = 6.4;
+  drive_size = 6.35;
   
   union(){
     cyl(l=drive_shaft_length, d=drive_shaft_diameter, rounding1=-1, rounding2=(drive_shaft_diameter-drive_socket_diameter)/2+.5);//shaft
